@@ -1,392 +1,119 @@
-const EmployeesArrayLS=[
-    {
-       id : 234,
-       name: "Leanne Graham",
-       job : "Employee",
-       email: "Sincere@april.biz",
-       salary: 5000,
-       department: "Quality Assurance department",
-       signed_in: "April 21,2017",
-    }
-    ,
-    {
-        id : 238,
-        name: "Ervin Howell",
-        job : "Employee",
-        email: "Shanna@melissa.tv",
-        salary: 3750,
-        department: "Business Unit department",
-        signed_in: "septamber 26,2012",
-    }
-    ,
-    {
-        id : 526,
-        name: "Clementine Bauch",
-        job: "Employee",
-        email: "Nathan@yesenia.net",
-        salary: 3750,
-        department: "Business Unit department",
-        signed_in: "Novamber 5,2013",
-    }
-    ,
-    {
-        id : 812,
-        name: "Patricia Lebsack",
-        job: "Employee",
-        email: "Julianne.OConner@kory.org",
-        salary: 5000,
-        department: "HR department",
-        signed_in: "May 26,2019",
-    }
-    ,
-    {
-        id : 421,
-        name: "Chelsey Dietrich",
-        job: "Employee",
-        email: "Lucio_Hettinger@annie.ca",
-        salary: 5000,
-        department: "HR department",
-        signed_in: "July 19,2016",
-    }
-    ,
-    {
-        id : 248,
-        name: "Glenna Reichert",
-        job: "Employee",
-        email: "Chaim_McDermott@dana.io",
-        salary: 4000,
-        department: "Production department",
-        signed_in: "May 9,2014",
-    }
-    ,
-    {
-        id : 243,
-        name: "Kurtis Weissnat",
-        job: "Employee",
-        email: "Telly.Hoeger@billy.biz",
-        salary: 5000,
-        department: "HR department",
-        signed_in: "February 20,2008",
-    }
-    , 
-    {
-        id : 773,
-        name: "Nicholas Runolfsdottir V",
-        job: "Employee",
-        email: "Sherwood@rosamond.me",
-        salary: 10000,
-        department: "Marketing department",
-        signed_in: "Augest 31,2011",
-    }
-    ,
-    {
-        id : 898,
-        name: "Clementina DuBuque",
-        job: "Employee",
-        email: "Rey.Padberg@karina.biz",
-        salary: 1875,
-        department: "IT department",
-        signed_in: "January 25,2005",
-    }
-    ,
-    {
-        id : 316,
-        name: "Mrs. Dennis Schulist",
-        job: "Employee",
-        email: "Karley_Dach@jasper.info",
-        salary: 4000,
-        department: "Accounting & Financial department",
-        signed_in: "June 12,2009",
-    }
-    ,
-    {
-        id : 908,
-        name: "Michael Scott",
-        job: "Head UI & UX department",
-        email: "Mcgregory@elina.io",
-        salary: 5000,
-        department: "UI & UX department",
-        signed_in: "March 9,2016",
-    }
-    ,
-    {
-        id : 968,
-        name: "Richard Wattrson",
-        job: "Employee",
-        email: "Elmore_anderson@Nicole.io",
-        salary: 11000,
-        department: "Research & Development department",
-        signed_in: "June 21,2020",
-    }
-    ]
-    localStorage.setItem("Employees" , JSON.stringify(EmployeesArrayLS)) 
-    const EmployeesArray=JSON.parse(localStorage.getItem("Employees"))
-/*array of pages-names*/
-const nav_items=[
-     "Dashboard" , "Departments" , "Employees" 
-]
-/*function which make user to visit each page*/
-nav_items.map((element , i) =>document.getElementById("nav-bar").innerHTML+=
-  `<li key=${i} class="nav-item ${document.body.id === element?"bg-primary text-white":"text-primary"}">
-    <a class="nav-link ${document.body.id === element && "text-white"}" href="./${element}.html">${element}</a>
-  </li>`
-)
-
-if(document.body.id === "Dashboard")
-{
-
-const dashboardArray=[
-/*array of laptops*/
-{
-   title: "Available Position",
-   number: 52,
-   position:"12 Urgently needed",
-   col: 3,
-   color: "danger",
-   text1:" ",
-   text2:" ",
-   text3:" "
-}
-,
-{
-    title: "Job Open",
-    number: 18,
-    position:"6 Active Hiring",
-    col: 3,
-    color: "primary",
-    text1:" ",
-    text2:" ",
-    text3:" ",
-}
-,
-{
-    title: "New Employees",
-    number: 23,
-    position:"4 Department",
-    col: 3,
-    color: "danger",
-    text1:" ",
-    text2:" ",
-    text3:" ",
-}
-,
-{
-    title: "Department",
-    number: 9,
-    position:"2 new department",
-    col: 3,
-    color: "dark",
-    text1:" ",
-    text2:" ",
-    text3:" ",
-}
-,
-{
-    title: "Total Employees",
-    number: 173,
-    position:" ",
-    col: 5,
-    color: "danger",
-    text1:"96 men",
-    text2:"77 women",
-    text3:" ",
-}
-,
-{
-    title: "Talent Request",
-    number: 16,
-    position:" ",
-    col: 5,
-    color: "danger",
-    text1:"6 men",
-    text2:"10 women",
-    text3:" ",
-}
-,
-{
-    title: "Annoncements",
-    number: 24,
-    position:" ",
-    col: 10,
-    color: "danger",
-    text1:"outing schedule for every department",
-    text2:"Meeting HR Department",
-    text3:"IT Department need two more talents for UI/UX Designer position",
-}
-]
-    
-let htmlItems = ``;
-let dashboardContainer = document.getElementById("dashboard");
-dashboardArray.forEach( function(value){
-   htmlItems += `<div class="col-${value.col} mt-5">
-<div class="card p-5">
-   <div class="card-body">
-       <p class="card-text">${value.title}</p>
-       <h4 class="card-title">${value.number}</h4>
-       <p class="card-text text-${value.color}">${value.position}</p>
-       <h6 class="card-text">${value.text1}</h6>
-       <h6 class="card-text">${value.text2}</h6>
-       <h6 class="card-text">${value.text3}</h6>
-   </div>
-</div>
-</div>`;
-});
-
-dashboardContainer.innerHTML = htmlItems;
-
-
-}
-
-else if(document.body.id === "Departments")
-{
-
-const DepartmentArray=[
-/*array of mobiles*/
-{
-    title: "HR department",
-    employees: 12,
-    price: "60000$ total",
+/* Paylane: a local, single-user compensation workspace. */
+(() => {
+ 'use strict';
+ const D=window.Paylane;
+ const $=(s,root=document)=>root.querySelector(s);
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let state, storageError=false;
+ try { const raw=localStorage.getItem(D.KEY);state=raw?JSON.parse(raw):D.seed();if(state.version!==1||!Array.isArray(state.employees)||!Array.isArray(state.departments)||!Array.isArray(state.proposals)||!Array.isArray(state.scenarios))throw Error('Invalid workspace'); }
+ catch { state=D.seed();storageError=true; }
+ const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:state.currency,maximumFractionDigits:2,minimumFractionDigits:n%100?2:0}).format(n/100);
+ const date=v=>new Date(v+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+ const department=id=>state.departments.find(d=>d.id===id);
+ const employee=id=>state.employees.find(e=>e.id===id);
+ const active=()=>state.employees.filter(e=>e.status==='active');
+ const pending=()=>state.proposals.filter(p=>p.status==='pending');
+ const budget=()=>state.departments.reduce((n,d)=>n+d.budget,0);
+ const paths={grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',people:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M16 3a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-3.87 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',wallet:'M3 5h16v4H3z M3 9v12h18V9H3 M16 13h5v4h-5z',building:'M4 21V3h12v18 M16 9h4v12 M8 7h4 M8 11h4 M8 15h4 M2 21h20',sliders:'M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6',check:'M9 12l2 2 4-4 M20 12v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',report:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h8',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2',plus:'M12 5v14 M5 12h14',search:'M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',download:'M12 3v12 M7 10l5 5 5-5 M5 17v4h14v-4',close:'M6 6l12 12 M6 18L18 6',menu:'M3 6h18 M3 12h18 M3 18h18',calendar:'M8 2v4 M16 2v4 M3 10h18 M3 4h18v18H3z',trend:'M3 17l6-6 4 4 8-12 M15 3h6v6',clock:'M12 8v4l3 2 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0'};
+ const icon=name=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.grid}"/></svg>`;
+ const button=(label,action,kind='',attrs='')=>`<button type="button" class="btn ${kind}" data-action="${action}" ${attrs}>${label}</button>`;
+ const initials=name=>name.split(' ').map(s=>s[0]).slice(0,2).join('');
+ const avatar=e=>`<span class="avatar" aria-hidden="true">${esc(initials(e.name))}</span>`;
+ const badge=s=>`<span class="badge ${esc(s)}">${esc(s[0].toUpperCase()+s.slice(1))}</span>`;
+ const person=e=>`<div class="person">${avatar(e)}<div><a class="text-link" href="#/profile/${encodeURIComponent(e.id)}">${esc(e.name)}</a><small>${esc(e.role)}</small></div></div>`;
+ const empty=(title,description,action='')=>`<div class="empty">${icon('check')}<h3>${title}</h3><p>${description}</p>${action}</div>`;
+ const metric=(title,value,foot,i)=>`<div class="metric"><div class="metric-top">${title}<span class="metric-icon">${icon(i)}</span></div><div class="metric-value">${value}</div><div class="metric-foot">${foot}</div></div>`;
+ const heading=(title,desc,actions='')=>`<div class="page-heading"><div><h1>${title}</h1><p>${desc}</p></div><div class="actions">${actions}</div></div>`;
+ const deptOptions=(selected='',all=true)=>`${all?'<option value="">All departments</option>':''}${state.departments.map(d=>`<option value="${d.id}" ${d.id===selected?'selected':''}>${esc(d.name)}</option>`).join('')}`;
+ let toastTimer;
+ function toast(message){let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.append(el);}el.textContent=message;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.remove(),5000);}
+ function persist(message){try{localStorage.setItem(D.KEY,JSON.stringify(state));if(message)toast(message);return true;}catch{toast('Browser storage is unavailable or full. Changes are only kept for this session.');return false;}}
+ if(D.applyDue(state))persist();
+ let currentPage='overview',peoplePage=1,scenarioDraft={departmentId:'',percent:5,hires:0,hireSalary:400000,name:''};
+ const pages=[['overview','Overview','grid'],['people','People','people'],['compensation','Compensation','wallet'],['departments','Departments','building'],['scenarios','Scenario planner','sliders'],['approvals','Approvals','check'],['reports','Reports','report']];
+ function shell(){
+  document.body.innerHTML=`<div class="mobile-overlay" data-action="toggle-menu"></div><aside class="sidebar" id="sidebar"><a class="brand" href="#/overview"><img class="brand-logo" src="assets/paylane-mark.svg" width="42" height="42" alt=""><span id="brand-name">${esc(state.brand)}</span></a><div class="workspace-label">Workspace</div><nav aria-label="Main navigation">${pages.map(([id,name,i])=>`<a class="nav-link" data-page="${id}" href="#/${id}">${icon(i)}${name}${id==='approvals'?'<span class="count" id="pending-count">'+pending().length+'</span>':''}</a>`).join('')}</nav><div class="sidebar-bottom"><a class="nav-link" data-page="settings" href="#/settings">${icon('settings')}Settings</a><div class="demo-note"><strong>A clearer view of compensation.</strong>Demo workspace · Saved in this browser. No payroll payments are made.</div><div class="account"><span class="avatar">AD</span><div class="small">Workspace admin<small>Local demo access</small></div></div></div></aside><div class="main"><header class="topbar"><div class="actions"><button class="btn ghost menu-toggle" data-action="toggle-menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">${icon('menu')}</button><a class="mobile-brand" href="#/overview" aria-label="Paylane overview"><img src="assets/paylane-mark.svg" width="34" height="34" alt="Paylane"></a><div class="breadcrumb">Workspace <span>/</span><strong id="page-label">Overview</strong></div></div><div class="topbar-right"><span class="workspace-pill">${icon('calendar')} ${date(D.today())}</span><span class="badge active">Demo workspace</span></div></header><main class="content" id="content" tabindex="-1"></main></div><dialog class="modal" id="modal" aria-labelledby="modal-title"></dialog><div id="live" class="sr-only" aria-live="polite"></div>`;
  }
-,
-{
-    title: "Business Unit department",
-    employees: 32,
-    price: "120000$ total",
+ function route(){
+  if(D.applyDue(state))persist();
+  const [path,query='']=location.hash.slice(2).split('?');const [page='overview',id]=path.split('/');
+  currentPage=page;const label=pages.find(p=>p[0]===page)?.[1]||(page==='profile'?'Employee profile':page==='settings'?'Settings':'Page not found');
+  document.title=`${label} · ${state.brand}`;$('#page-label').textContent=label;$('#brand-name').textContent=state.brand;$('#pending-count').textContent=pending().length;
+  document.querySelectorAll('[data-page]').forEach(el=>{const selected=el.dataset.page===page||(page==='profile'&&el.dataset.page==='people');el.classList.toggle('active',selected);if(selected)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
+  $('#sidebar').classList.remove('open');$('.mobile-overlay').classList.remove('show');$('.menu-toggle').setAttribute('aria-expanded','false');
+  const renderers={overview,people:()=>people(new URLSearchParams(query)),compensation,departments:departmentsPage,profile:()=>profile(decodeURIComponent(id||'')),scenarios,approvals,reports,settings};
+  $('#content').innerHTML=renderers[page]?renderers[page]():empty('Page not found','Choose a page from the navigation.','<a class="btn primary" href="#/overview">Open overview</a>');
+  if(page==='people')renderPeopleRows();if(page==='scenarios')updateScenario();$('#live').textContent=label+' loaded';
  }
-,
-{
-   title: "Quality Assurance department",
-   employees: 15,
-   price: "105000$ total",
-}
-,
-{
-    title: "Production department",
-    employees: 35,
-    price: "140000$ total",
+ function overview(){
+  const cost=D.total(state),limit=budget(),ratio=limit?cost/limit*100:0;
+  return heading('Compensation overview','A little clarity. A better view of your team.',`<a class="btn" href="#/reports">${icon('download')}Export report</a>${button(icon('plus')+' Add employee','add-employee','primary')}`)+
+  `<div class="welcome-banner"><div><h2>Your people. Your numbers. All connected.</h2><p>${pending().length?`${pending().length} compensation ${pending().length===1?'request is':'requests are'} waiting for review.`:'Your workspace is up to date. Plan your next move with confidence.'}</p></div><span class="tag">${state.currency} · Monthly base salary</span></div><div class="metrics">${metric('Monthly salary cost',money(cost),'Base salaries, excluding benefits','wallet')}${metric('Active employees',active().length,`${state.departments.length} departments · ${state.employees.filter(e=>e.status==='archived').length} archived`,'people')}${metric('Annualized salary cost',money(cost*12),'Current monthly cost × 12','trend')}${metric('Pending approvals',pending().length,'Compensation requests to review','clock')}</div>
+  <div class="grid-two"><section class="panel"><div class="panel-heading"><div><h2>Salary cost by department</h2><p>Where your monthly compensation goes</p></div><span class="badge">${state.currency} / month</span></div><div class="chart">${state.departments.map(d=>{const value=D.total(state,d.id);return `<a class="bar-row" href="#/people?department=${d.id}"><span>${esc(d.name)}</span><div class="bar-track"><div class="bar-fill" style="width:${cost?value/cost*100:0}%;background:${d.color}"></div></div><span class="bar-value">${money(value)}</span></a>`;}).join('')}</div><div class="chart-footer"><span>Total monthly base salary</span><strong>${money(cost)}</strong></div></section>
+  <section class="panel"><div class="panel-heading"><div><h2>Budget health</h2><p>Your team’s monthly spending capacity</p></div>${icon('wallet')}</div><div class="panel-pad" style="padding-top:5px"><div class="budget-ring" style="--progress:${Math.min(ratio,100)*3.6}deg"><div class="ring-label"><strong>${ratio.toFixed(0)}%</strong><small>budget used</small></div></div><div class="budget-legend"><div><small>Monthly budget</small><strong>${money(limit)}</strong></div><div><small>${limit>=cost?'Available':'Over budget'}</small><strong class="${limit>=cost?'positive':'negative'}">${money(Math.abs(limit-cost))}</strong></div></div></div><div class="chart-footer"><span>Plan before you commit</span><a class="text-link" href="#/scenarios">Model a scenario</a></div></section></div>
+  <section class="panel"><div class="panel-heading"><div><h2>Your people</h2><p>A connected view of your team and compensation</p></div><a class="text-link small" href="#/people">View everyone</a></div>${employeeTable(active().slice(0,5))}</section>
+  <div class="footer-note"><span>All figures are calculated from your workspace records.</span><span>Base salary only · No taxes or benefits included</span></div>`;
  }
-,
-{
-    title: "Marketing department",
-    employees: 12,
-    price: "120000$ total",
+ function employeeTable(rows,comp=false){return rows.length?`<div class="table-wrap"><table><thead><tr><th>Employee</th><th>Department</th><th>Monthly salary</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${rows.map(e=>`<tr><td>${person(e)}</td><td>${esc(department(e.departmentId)?.name||'Unassigned')}</td><td class="money">${money(e.salary)}</td><td>${badge(e.status)}</td><td>${comp&&e.status==='active'?button('Propose change','propose','compact',`data-id="${e.id}"`):`<a class="text-link" href="#/profile/${e.id}">View profile</a>`}</td></tr>`).join('')}</tbody></table></div>`:empty('No employees found','Try different filters or add your first employee.');}
+ function people(params){return heading('Your people','Good decisions start with knowing your team.',button(icon('download')+' Export CSV','export-people')+button(icon('plus')+' Add employee','add-employee','primary'))+`<section class="panel"><div class="toolbar"><div class="search">${icon('search')}<label class="sr-only" for="people-search">Search people</label><input id="people-search" placeholder="Search name, email or role…" value="${esc(params.get('q')||'')}"></div><label class="sr-only" for="people-dept">Department</label><select id="people-dept">${deptOptions(params.get('department')||'')}</select><label class="sr-only" for="people-status">Status</label><select id="people-status"><option value="active">Active employees</option><option value="archived" ${params.get('status')==='archived'?'selected':''}>Archived employees</option><option value="all" ${params.get('status')==='all'?'selected':''}>All statuses</option></select><label class="sr-only" for="people-sort">Sort employees</label><select id="people-sort"><option value="name">Name A–Z</option><option value="salary-desc" ${params.get('sort')==='salary-desc'?'selected':''}>Salary: high to low</option><option value="salary-asc" ${params.get('sort')==='salary-asc'?'selected':''}>Salary: low to high</option></select></div><div id="people-results"></div></section>`;}
+ function filteredPeople(){const q=$('#people-search')?.value.toLowerCase().trim()||'',dept=$('#people-dept')?.value||'',status=$('#people-status')?.value||'active',sort=$('#people-sort')?.value||'name';return state.employees.filter(e=>(!q||[e.name,e.email,e.role].some(v=>v.toLowerCase().includes(q)))&&(!dept||e.departmentId===dept)&&(status==='all'||e.status===status)).sort((a,b)=>sort==='salary-desc'?b.salary-a.salary:sort==='salary-asc'?a.salary-b.salary:a.name.localeCompare(b.name));}
+ function renderPeopleRows(){const rows=filteredPeople(),max=Math.max(1,Math.ceil(rows.length/8));peoplePage=Math.min(peoplePage,max);$('#people-results').innerHTML=employeeTable(rows.slice((peoplePage-1)*8,peoplePage*8))+`<div class="table-footer"><span>${rows.length} employees · Page ${peoplePage} of ${max}</span><div class="actions">${button('Previous','prev-page','compact',peoplePage===1?'disabled':'')}${button('Next','next-page','compact',peoplePage===max?'disabled':'')}</div></div>`;}
+ function syncPeople(){peoplePage=1;const p=new URLSearchParams();if($('#people-search').value)p.set('q',$('#people-search').value);if($('#people-dept').value)p.set('department',$('#people-dept').value);if($('#people-status').value!=='active')p.set('status',$('#people-status').value);if($('#people-sort').value!=='name')p.set('sort',$('#people-sort').value);history.replaceState(null,'',`#/people${p.size?'?'+p:''}`);renderPeopleRows();}
+ function compensation(){const cost=D.total(state);return heading('Compensation','Give every salary decision a clear purpose.',button(icon('plus')+' Propose adjustment','propose','primary'))+`<div class="metrics">${metric('Monthly base salaries',money(cost),'Across active employees','wallet')}${metric('Average salary',money(Math.round(cost/(active().length||1))),'Monthly base salary per employee','people')}${metric('Scheduled changes',state.proposals.filter(p=>p.status==='approved').length,'Approved, awaiting effective date','calendar')}${metric('Recorded changes',state.proposals.filter(p=>p.status==='applied').length,'Applied through this workspace','check')}</div><section class="panel"><div class="panel-heading"><div><h2>Compensation register</h2><p>Changes are recorded in each employee’s salary history.</p></div></div>${employeeTable(active(),true)}</section>`;}
+ function departmentsPage(){return heading('Departments','Keep your team structure and spending in balance.')+`<div class="dept-grid">${state.departments.map(d=>{const cost=D.total(state,d.id),count=active().filter(e=>e.departmentId===d.id).length,ratio=d.budget?cost/d.budget*100:0;return `<section class="panel dept-card" style="--dept-color:${d.color}"><div class="dept-icon">${icon('building')}</div><h2>${esc(d.name)}</h2><p>${count} active ${count===1?'employee':'employees'}</p><div class="eyebrow">Monthly salary cost</div><div class="metric-value">${money(cost)}</div><div class="dept-stats"><span class="muted">Budget ${money(d.budget)}</span><strong class="${cost>d.budget?'negative':'positive'}">${ratio.toFixed(0)}% used</strong></div><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,ratio)}%;background:${cost>d.budget?'#bc6456':d.color}"></div></div><div class="actions"><a class="text-link small" href="#/people?department=${d.id}">View team</a>${button('Edit budget','budget','compact',`data-id="${d.id}"`)}</div></section>`;}).join('')}</div>`;}
+ function profile(id){const e=employee(id);if(!e)return heading('Employee profile','')+empty('Employee not found','This record is unavailable.','<a class="btn" href="#/people">Back to people</a>');return heading('Employee profile','The details behind a great teammate.','<a class="btn" href="#/people">Back to people</a>')+`<section class="panel" style="margin-bottom:24px"><div class="profile-header">${avatar(e)}<div><h2>${esc(e.name)}</h2><p class="muted">${esc(e.role)} · ${esc(department(e.departmentId)?.name)}</p></div><div class="actions">${badge(e.status)}${button('Edit details','edit-employee','',`data-id="${e.id}"`)}${e.status==='active'?button('Propose adjustment','propose','primary',`data-id="${e.id}"`):''}</div></div></section><div class="grid-two"><section class="panel"><div class="panel-heading"><h2>Employee details</h2>${button(e.status==='active'?'Archive employee':'Restore employee','archive','compact',`data-id="${e.id}"`)}</div><dl class="detail-grid"><div><dt>Email address</dt><dd>${esc(e.email)}</dd></div><div><dt>Start date</dt><dd>${date(e.startDate)}</dd></div><div><dt>Department</dt><dd>${esc(department(e.departmentId)?.name)}</dd></div><div><dt>Employee ID</dt><dd>${esc(e.id)}</dd></div></dl></section><section class="panel panel-pad"><div class="eyebrow">Monthly base salary</div><div class="metric-value">${money(e.salary)}</div><p class="small muted">${money(e.salary*12)} annualized · ${state.currency}</p></section></div><section class="panel"><div class="panel-heading"><div><h2>Compensation history</h2><p>A record of every applied salary decision</p></div></div><div class="timeline">${[...e.history].reverse().map(h=>`<div class="timeline-item"><p><strong>${money(h.salary)} / month</strong> · ${esc(h.reason)}</p><small>Effective ${date(h.date)}</small></div>`).join('')}</div></section>`;}
+ function approvals(){return heading('Approvals','Thoughtful compensation decisions, with a clear record.')+`<section class="panel"><div class="panel-heading"><div><h2>Compensation requests</h2><p>Review, approve or reject proposed salary changes.</p></div><span class="badge pending">${pending().length} pending</span></div>${state.proposals.length?`<div class="table-wrap"><table><thead><tr><th>Employee / reason</th><th>Previous salary</th><th>Proposed salary</th><th>Effective</th><th>Status</th><th>Review</th></tr></thead><tbody>${[...state.proposals].reverse().map(p=>{const e=employee(p.employeeId);return `<tr><td>${e?person(e):'Unknown employee'}<p class="small muted" style="max-width:250px;white-space:normal;margin-top:8px">${esc(p.reason)}</p>${p.rejectionReason?`<p class="small negative" style="max-width:250px;white-space:normal">Review: ${esc(p.rejectionReason)}</p>`:''}</td><td>${money(p.previousSalary)}</td><td class="money">${money(p.salary)}</td><td>${date(p.effectiveDate)}</td><td>${badge(p.status)}</td><td>${p.status==='pending'?`<div class="actions">${button('Approve','approve','primary compact',`data-id="${p.id}"`)}${button('Reject','reject','compact',`data-id="${p.id}"`)}</div>`:p.status==='approved'?'<span class="small muted">Scheduled</span>':'<span class="small muted">Reviewed</span>'}</td></tr>`;}).join('')}</tbody></table></div>`:empty('All clear. No requests yet.','Create a salary proposal from an employee profile or the compensation register.',button('Propose an adjustment','propose','primary'))}</section><p class="small muted" style="margin-top:18px">This local demo lets one user simulate both requester and reviewer. Approved changes apply when their effective date arrives and the workspace is open.</p>`;}
+ function scenarios(){return heading('Scenario planner','Explore the possibilities before changing a single salary.')+`<div class="grid-two"><section class="panel panel-pad"><h2 style="margin-bottom:24px">Build your next move</h2><form id="scenario-form"><div class="form-grid"><div class="field full"><label for="scenario-name">Scenario name</label><input id="scenario-name" name="name" maxlength="80" placeholder="e.g. Annual team review" value="${esc(scenarioDraft.name)}"></div><div class="field full"><label for="scenario-dept">Team scope</label><select id="scenario-dept" name="departmentId">${deptOptions(scenarioDraft.departmentId)}</select></div><div class="field full"><label for="scenario-percent">Salary adjustment (%)</label><input id="scenario-percent" name="percent" type="number" min="-50" max="100" step="0.1" value="${scenarioDraft.percent}" required><small>Applied to each active employee in this scope.</small></div><div class="field"><label for="scenario-hires">Planned hires</label><input id="scenario-hires" name="hires" type="number" min="0" max="100" step="1" value="${scenarioDraft.hires}" required></div><div class="field"><label for="scenario-salary">Salary per hire (${state.currency}/month)</label><input id="scenario-salary" name="hireSalary" type="number" min="0" max="10000000" step="0.01" value="${scenarioDraft.hireSalary/100}" required></div></div><div class="callout" style="margin:24px 0">A safe place to think ahead. Scenarios never change active salaries. Planned hires are estimates and do not create employee records.</div><div class="actions"><button class="btn primary" type="submit">Save scenario</button>${button('Submit salary proposals','scenario-propose')}</div></form></section><section class="scenario-output" aria-live="polite" id="scenario-output"></section></div><section class="panel panel-pad"><h2>Saved scenarios</h2><div id="saved-scenarios">${state.scenarios.length?state.scenarios.map(s=>`<div class="saved-scenario"><div><strong>${esc(s.name)}</strong><p>${esc(department(s.departmentId)?.name||'All departments')} · ${s.percent}% adjustment · ${s.hires} planned hires</p></div><div class="actions">${button('Load','load-scenario','compact',`data-id="${s.id}"`)}${button('Delete','delete-scenario','ghost compact',`data-id="${s.id}"`)}</div></div>`).join(''):empty('Room for your next idea','Save a scenario to revisit it later.')}</div></section>`;}
+ function readScenario(){const f=$('#scenario-form');if(!f||!f.checkValidity())return null;const v=Object.fromEntries(new FormData(f));return {name:v.name.trim(),departmentId:v.departmentId,percent:Number(v.percent),hires:Number(v.hires),hireSalary:Math.round(Number(v.hireSalary)*100)};}
+ function updateScenario(){const v=readScenario();if(!v){$('#scenario-output').innerHTML='<h2>Check your assumptions</h2><p class="muted" style="margin-top:15px">Enter valid values to see a projection.</p>';return;}scenarioDraft=v;const r=D.scenario(state,v.departmentId,v.percent,v.hires,v.hireSalary),limit=v.departmentId?department(v.departmentId).budget:budget();$('#scenario-output').innerHTML=`<div class="eyebrow">Projected monthly salary cost</div><div class="metric-value">${money(r.projected)}</div><p class="muted small">${esc(department(v.departmentId)?.name||'All departments')} · ${r.adjustments.length} active employees</p><div style="margin-top:24px"><div class="scenario-line"><span>Current monthly cost</span><strong>${money(r.current)}</strong></div><div class="scenario-line"><span>Monthly impact</span><strong>${r.increase>=0?'+':'−'}${money(Math.abs(r.increase))}</strong></div><div class="scenario-line"><span>Annualized impact</span><strong>${r.increase>=0?'+':'−'}${money(Math.abs(r.increase)*12)}</strong></div><div class="scenario-line"><span>Planned hire cost</span><strong>${money(v.hires*v.hireSalary)}</strong></div><div class="scenario-line"><span>${r.projected<=limit?'Budget remaining':'Over budget'}</span><strong>${money(Math.abs(limit-r.projected))}</strong></div></div><p class="small muted" style="margin-top:24px">Projection based on current base salaries. Taxes, benefits and scheduled changes are excluded.</p>`;}
+ function reports(){return heading('Reports','A clear picture, ready to share.',button(icon('download')+' Export employees','export-all','primary'))+`<div class="grid-two"><section class="panel panel-pad"><div class="dept-icon" style="--dept-color:#087f72">${icon('report')}</div><h2>Compensation register</h2><p class="muted small" style="margin:12px 0 22px">Employee details, department, status, monthly salary and annualized salary. Includes archived records with their status clearly marked.</p>${button('Download CSV','export-all')}</section><section class="panel panel-pad"><div class="dept-icon" style="--dept-color:#7964d8">${icon('building')}</div><h2>Department budget report</h2><p class="muted small" style="margin:12px 0 22px">Active headcount, salary costs, monthly budget and remaining capacity for each department.</p>${button('Download CSV','export-departments')}</section></div><section class="panel"><div class="panel-heading"><div><h2>Workspace activity</h2><p>Your most recent changes</p></div></div>${state.activity.length?`<div class="timeline">${state.activity.slice(0,20).map(a=>`<div class="timeline-item"><p>${esc(a.message)}</p><small>${new Date(a.at).toLocaleString('en-US')}</small></div>`).join('')}</div>`:empty('A fresh start','Your changes will appear here as you work.')}</section>`;}
+ function settings(){return heading('Workspace settings','Make this space feel like yours.')+`<div class="grid-two"><section class="panel panel-pad"><h2 style="margin-bottom:24px">Workspace identity</h2><form id="settings-form"><div class="form-grid"><div class="field full"><label for="brand">Workspace name</label><input id="brand" name="brand" value="${esc(state.brand)}" maxlength="30" required></div><div class="field full"><label for="currency">Reporting currency</label><input id="currency" value="USD — US Dollar" disabled><small>This demo uses one currency. Changing labels alone would not convert salaries.</small></div></div><button class="btn primary" style="margin-top:24px">Save settings</button></form></section><section class="panel panel-pad"><h2>Name ideas for your next chapter</h2><p class="small muted" style="margin:14px 0 20px">Working concepts. Domain and trademark availability have not been checked.</p>${[['Paylane','Clarity behind every payday.'],['Compora','A clearer way to shape compensation.'],['Wagewell','Thoughtful pay. Stronger teams.'],['Teamworth','See the value behind your team.'],['Paygrove','Plan compensation. Grow with confidence.']].map(([name,line])=>`<div class="saved-scenario"><div><strong>${name}</strong><p>${line}</p></div>${button(state.brand===name?'Selected':'Use name','use-brand','compact',`data-name="${name}" ${state.brand===name?'disabled':''}`)}</div>`).join('')}</section></div><section class="panel panel-pad"><h2>Demo data</h2><p class="small muted" style="margin:12px 0 20px">Records are stored in this browser, on this origin. Resetting removes local employee changes, proposals, budgets and scenarios. Existing legacy storage keys are left untouched.</p>${button('Reset demo workspace','reset','danger')}</section>`;}
+
+ function modal(title,body,onSubmit,label='Save changes'){
+  const el=$('#modal');if(el.open)el.close();el.innerHTML=`<form id="modal-form"><div class="modal-header"><h2 id="modal-title">${title}</h2><button type="button" class="btn ghost compact" data-action="close-modal" aria-label="Close dialog">${icon('close')}</button></div><div class="modal-body">${body}<p class="form-error" id="form-error" role="alert"></p></div><div class="modal-footer">${button('Cancel','close-modal')}<button class="btn primary" type="submit">${label}</button></div></form>`;el.showModal();$('#modal-form').onsubmit=event=>{event.preventDefault();const form=event.currentTarget;if(!form.reportValidity())return;try{onSubmit(Object.fromEntries(new FormData(form)));}catch(error){$('#form-error').textContent=error.message;}};
  }
-,
-{
-    title: "Research & Development department",
-    employees: 8,
-    price: "88000$ total",
+ const field=(label,name,value='',type='text',attrs='',full=false)=>`<div class="field ${full?'full':''}"><label for="f-${name}">${label}</label><input id="f-${name}" name="${name}" type="${type}" value="${esc(value)}" ${attrs}></div>`;
+ function closeModal(){if($('#modal').open)$('#modal').close();}
+ function editEmployee(id){const e=employee(id);modal(e?'Edit employee':'Add employee',`<div class="form-grid">${field('Full name','name',e?.name||'','text','required maxlength="80"')}${field('Email address','email',e?.email||'','email','required maxlength="150"')}${field('Role / job title','role',e?.role||'','text','required maxlength="100"')}<div class="field"><label for="f-department">Department</label><select name="departmentId" id="f-department">${deptOptions(e?.departmentId||'design',false)}</select></div>${field('Start date','startDate',e?.startDate||D.today(),'date','required min="1900-01-01" max="2100-12-31"')}${!e?field(`Monthly salary (${state.currency})`,'salary','','number','required min="0.01" max="10000000" step="0.01"'):''}</div>${e?'<div class="callout" style="margin-top:20px">Use a compensation proposal to change salary and preserve its history.</div>':''}`,v=>{
+   if(!v.name.trim()||!v.role.trim())throw Error('Name and role cannot be blank.');if(state.employees.some(other=>other.id!==id&&other.email.toLowerCase()===v.email.trim().toLowerCase()))throw Error('An employee with this email already exists.');
+   const data={name:v.name.trim(),email:v.email.trim(),role:v.role.trim(),departmentId:v.departmentId,startDate:v.startDate};
+   if(e){Object.assign(e,data);D.log(state,`Updated employee details for ${e.name}`);}else{const salary=Math.round(Number(v.salary)*100);state.employees.push({...data,id:D.uid(),salary,status:'active',history:[{date:v.startDate,salary,reason:'Starting salary'}]});D.log(state,`Added ${data.name} to the team`);}
+   persist(e?'Employee updated':'Employee added');closeModal();route();
+  },e?'Save employee':'Add employee');}
+ function propose(id){if(!active().length){toast('Add an active employee first.');return;}const e=employee(id)||active()[0];modal('Propose a salary adjustment',`<div class="form-grid"><div class="field full"><label for="proposal-employee">Employee</label><select id="proposal-employee" name="employeeId">${active().map(a=>`<option value="${a.id}" ${a.id===e.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>${field(`Proposed salary (${state.currency}/month)`,'salary',(e.salary/100).toFixed(2),'number','required min="0.01" max="10000000" step="0.01"')}${field('Effective date','effectiveDate',D.today(),'date',`required min="${D.today()}" max="2100-12-31"`)}<div class="field full"><label for="f-reason">Reason for change</label><textarea id="f-reason" name="reason" maxlength="500" required placeholder="e.g. Annual review, promotion or market adjustment"></textarea></div></div><div class="callout" id="proposal-impact" style="margin-top:20px"></div>`,v=>{
+   const target=employee(v.employeeId),salary=Math.round(Number(v.salary)*100);if(!v.reason.trim())throw Error('Please provide a reason.');if(salary===target.salary)throw Error('The proposed salary must differ from the current salary.');if(state.proposals.some(p=>p.employeeId===target.id&&['pending','approved'].includes(p.status)))throw Error('This employee already has an open compensation request.');
+   state.proposals.push({id:D.uid(),employeeId:target.id,previousSalary:target.salary,salary,effectiveDate:v.effectiveDate,reason:v.reason.trim(),status:'pending',createdAt:new Date().toISOString()});D.log(state,`Proposed compensation adjustment for ${target.name}`);persist('Proposal submitted for review');closeModal();route();
+  },'Submit for approval');
+  const impact=()=>{const target=employee($('#proposal-employee').value),salary=Math.round(Number($('#f-salary').value)*100),delta=salary-target.salary,dept=department(target.departmentId);$('#proposal-impact').innerHTML=`Current: <strong>${money(target.salary)}</strong> / month<br>Monthly change: <strong>${delta>=0?'+':'−'}${money(Math.abs(delta))}</strong> · ${target.salary?((delta/target.salary)*100).toFixed(1):'0'}%<br>Projected department cost: <strong>${money(D.total(state,dept.id)+delta)}</strong> of ${money(dept.budget)} budget.`;};$('#proposal-employee').onchange=()=>{$('#f-salary').value=(employee($('#proposal-employee').value).salary/100).toFixed(2);impact();};$('#f-salary').oninput=impact;impact();
  }
-,
-{
-    title: "Accounting & Financial department",
-    employees: 15,
-    price: "60000$ total",
- }
-,
-{
-    title: "UI & UX department",
-   employees: 20,
-   price: "58000$ total",
-}
-,
-{
-   title: "IT department",
-   employees: 24,
-   price: "45000$ total",
-}
-]
-    
-    let htmlItems = ``;
-    let DepartmentContainer = document.getElementById("departments");
-/*function which make card for each Mobile*/
-    DepartmentArray.forEach( function(value){
-     htmlItems += `<div class="scaled col mt-4">
-    <div class="card p-5">
-       <div class="bg-primary"></div>
-       <div class="card-body">
-           <p class="card-title text-center text-dark">${value.title}</p>
-           <h3 class="card-text text-center">${value.employees}</h3>
-           <p class="card-text text-center">${value.price}</p>
-       </div>
-    </div>
-</div>`;
-    });
-    
-    DepartmentContainer.innerHTML = htmlItems;
-}
-
-else if(document.body.id === "Employees")
-{   /*array of contacts*/ 
-        function clickUser(id)
-        {
-           localStorage.setItem("currentUserId" , id)
-        }
-        let htmlItems = ``;
-        let ContactsContainer = document.getElementById("employees");
-        EmployeesArray.forEach( function(value){
-        htmlItems += `
-            <div class="scaled col-4 mt-5">
-                <div class="card">
-                    <img class="card-img-top" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHeu1JU1avFzQtN-az4HZqEpR1VvEBN-SEXfEuOtt8Xg&s" alt="Card image" style="width:100%">
-                    <div class="card-body">
-                      <h4 class="card-title">${value.name}</h4>
-                      <p class="card-text">${value.job}</p>
-                      <p class="card-text">${value.department}</p>
-                      <p class="card-text">${value.email}</p>
-                      <p class="card-text">${value.signed_in}</p>
-                      <a onclick="clickUser(${value.id})" href="EmployeeProfile.html" class="btn btn-primary d-block">See Profile</a> 
-                    </div>
-                </div>
-            </div>`;
-    })
-    ContactsContainer.innerHTML = htmlItems;
-}
-
-else if(document.body.id === "EmployeeProfile")
-{   /*array of contacts*/ 
-
-let editedEmployees = [];
-if(!localStorage.getItem("editedEmployees"))
-{ 
-    localStorage.setItem("editedEmployees" , JSON.stringify(EmployeesArrayLS))
-}
-
-    editedEmployees=JSON.parse(localStorage.getItem("editedEmployees"))
-    
-
-const currentEmployee = editedEmployees.filter((Employee)=>Employee.id === Number(localStorage.getItem("currentUserId")))
-console.log(currentEmployee)
-
-function saveChanges()
-{
-   var index = editedEmployees.indexOf(currentEmployee[0])
-   editedEmployees[index] = {
-        id : currentEmployee[0].id ,
-        name: currentEmployee[0].name,
-        job : currentEmployee[0].job,
-        email: currentEmployee[0].email,
-        salary: document.getElementById("salary").value,
-   }
-   localStorage.setItem("editedEmployees" , JSON.stringify(editedEmployees))
-}
-
-document.getElementById("EmployeeProfileContainer").innerHTML = `
-<div class="col-4 mt-5 d-flex justify-content-center">
-    <div class="card d-flex justify-content-center">
-        <img class="card-img-top" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHeu1JU1avFzQtN-az4HZqEpR1VvEBN-SEXfEuOtt8Xg&s" alt="Card image" style="width:100%">
-        <div class="card-body">
-          <h1>${currentEmployee[0].name}</h1>
-          <p class="card-text">${currentEmployee[0].job}</p>
-          <p class="card-text">${currentEmployee[0].department}</p>
-          <p class="card-text">${currentEmployee[0].email}</p>
-          <p class="card-text">${currentEmployee[0].signed_in}</p>
-          <input id="salary" type="number" value=${currentEmployee[0].salary}>
-          <button onclick="saveChanges()">save changes</button>
-        </div>
-    </div>
-</div>
-`
-
-
-}
+ function confirmation(title,body,action,label='Confirm'){modal(title,`<p class="small">${body}</p>`,()=>{action();closeModal();route();},label);}
+ function review(id,approve){const p=state.proposals.find(p=>p.id===id);if(!p||p.status!=='pending')return;const e=employee(p.employeeId);if(approve){if(e.status!=='active'){toast('Restore this employee before approving a salary change.');return;}confirmation('Approve salary adjustment',`Approve <strong>${money(p.salary)} / month</strong> for ${esc(e.name)}, effective ${date(p.effectiveDate)}? This will ${p.effectiveDate<=D.today()?'update their active salary':'be scheduled for the effective date'}.`,()=>{p.status='approved';p.reviewedAt=new Date().toISOString();D.log(state,`Approved compensation request for ${e.name}`);D.applyDue(state);persist('Adjustment approved');},'Approve adjustment');}else modal('Reject salary adjustment',`<div class="field"><label for="f-rejection">Reason for rejection</label><textarea id="f-rejection" name="reason" required maxlength="500" placeholder="Explain what needs to change"></textarea></div>`,v=>{if(!v.reason.trim())throw Error('Please provide a reason.');p.status='rejected';p.rejectionReason=v.reason.trim();p.reviewedAt=new Date().toISOString();D.log(state,`Rejected compensation request for ${e.name}`);persist('Request rejected');closeModal();route();},'Reject request');}
+ function exportCSV(filename,rows){const safe=v=>{const text=String(v??'');return '"'+(/^[\s]*[=+@-]/.test(text)?"'"+text:text).replace(/"/g,'""')+'"';};const blob=new Blob(['\uFEFF'+rows.map(row=>row.map(safe).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('CSV report downloaded');}
+ function exportEmployees(rows){exportCSV('compensation-register.csv',[['Employee','Email','Role','Department','Status','Start date','Monthly salary','Annualized salary','Currency'],...rows.map(e=>[e.name,e.email,e.role,department(e.departmentId)?.name,e.status,e.startDate,(e.salary/100).toFixed(2),(e.salary*12/100).toFixed(2),state.currency])]);}
+ function submitScenario(){const f=$('#scenario-form');if(!f.reportValidity())return;const v=readScenario(),r=D.scenario(state,v.departmentId,v.percent,v.hires,v.hireSalary),changes=r.adjustments.filter(a=>a.salary!==a.currentSalary);if(!changes.length){toast('This scenario has no salary adjustments to submit.');return;}if(changes.some(a=>state.proposals.some(p=>p.employeeId===a.employeeId&&['pending','approved'].includes(p.status)))){toast('Some employees already have open requests. Review those before submitting this scenario.');return;}modal('Submit scenario for review',`<p class="small" style="margin-bottom:20px">Create ${changes.length} salary proposals from <strong>${esc(v.name||'this scenario')}</strong>. Planned hires remain estimates and are excluded.</p><div class="form-grid">${field('Effective date','effectiveDate',D.today(),'date',`required min="${D.today()}" max="2100-12-31"`,true)}</div>`,values=>{changes.forEach(a=>state.proposals.push({id:D.uid(),employeeId:a.employeeId,previousSalary:a.currentSalary,salary:a.salary,effectiveDate:values.effectiveDate,reason:`Scenario: ${v.name||'Compensation review'} (${v.percent}% adjustment)`,status:'pending',createdAt:new Date().toISOString()}));D.log(state,`Submitted ${changes.length} compensation proposals from a scenario`);persist('Scenario proposals submitted');closeModal();location.hash='#/approvals';},'Submit proposals');}
+ document.addEventListener('click',event=>{const el=event.target.closest('[data-action]');if(!el)return;const {action,id}=el.dataset;
+  const actions={
+   'toggle-menu':()=>{const open=$('#sidebar').classList.toggle('open');$('.mobile-overlay').classList.toggle('show',open);$('.menu-toggle').setAttribute('aria-expanded',String(open));},
+   'close-modal':closeModal,'add-employee':()=>editEmployee(),'edit-employee':()=>editEmployee(id),'propose':()=>propose(id),
+   'archive':()=>{const e=employee(id),archiving=e.status==='active';if(archiving&&state.proposals.some(p=>p.employeeId===id&&['pending','approved'].includes(p.status))){toast('Review open compensation requests before archiving this employee.');return;}confirmation(archiving?'Archive employee':'Restore employee',`${archiving?'Archive':'Restore'} ${esc(e.name)}? ${archiving?'Their record and salary history will be retained. Archived employees are excluded from active salary totals.':'They will be included in active salary totals again.'}`,()=>{e.status=archiving?'archived':'active';D.log(state,`${archiving?'Archived':'Restored'} ${e.name}`);persist('Employee status updated');});},
+   'budget':()=>{const d=department(id);modal('Edit department budget',`<p class="small muted" style="margin-bottom:20px">${esc(d.name)} · Current monthly salary cost ${money(D.total(state,id))}</p>${field(`Monthly budget (${state.currency})`,'budget',d.budget/100,'number','required min="0.01" max="1000000000" step="0.01"')}`,v=>{d.budget=Math.round(Number(v.budget)*100);D.log(state,`Updated budget for ${d.name}`);persist('Department budget updated');closeModal();route();});},
+   'approve':()=>review(id,true),'reject':()=>review(id,false),'prev-page':()=>{peoplePage--;renderPeopleRows();},'next-page':()=>{peoplePage++;renderPeopleRows();},
+   'export-people':()=>exportEmployees(filteredPeople()),'export-all':()=>exportEmployees(state.employees),
+   'export-departments':()=>exportCSV('department-budgets.csv',[['Department','Active employees','Monthly salary cost','Monthly budget','Remaining budget','Currency'],...state.departments.map(d=>[d.name,active().filter(e=>e.departmentId===d.id).length,(D.total(state,d.id)/100).toFixed(2),(d.budget/100).toFixed(2),((d.budget-D.total(state,d.id))/100).toFixed(2),state.currency])]),
+   'scenario-propose':submitScenario,'load-scenario':()=>{const s=state.scenarios.find(s=>s.id===id);scenarioDraft={...s};route();toast('Scenario loaded with current salary data');},
+   'delete-scenario':()=>confirmation('Delete scenario','Delete this saved scenario? Active salaries and submitted proposals will be retained.',()=>{state.scenarios=state.scenarios.filter(s=>s.id!==id);persist('Scenario deleted');},'Delete scenario'),
+   'use-brand':()=>{state.brand=el.dataset.name;D.log(state,`Renamed workspace to ${state.brand}`);persist('Workspace renamed');route();},
+   'reset':()=>confirmation('Reset demo workspace','This removes changes in the current Paylane demo and restores the sample records. This cannot be undone.',()=>{state=D.seed();scenarioDraft={departmentId:'',percent:5,hires:0,hireSalary:400000,name:''};persist('Demo workspace reset');},'Reset workspace')
+  };actions[action]?.();
+ });
+ document.addEventListener('input',event=>{if(event.target.id==='people-search')syncPeople();if(event.target.closest('#scenario-form'))updateScenario();});
+ document.addEventListener('change',event=>{if(['people-dept','people-status','people-sort'].includes(event.target.id))syncPeople();});
+ document.addEventListener('submit',event=>{if(event.target.id==='scenario-form'){event.preventDefault();const v=readScenario();if(!v)return;if(!v.name){$('#scenario-name').setCustomValidity('Give your scenario a name.');$('#scenario-name').reportValidity();$('#scenario-name').setCustomValidity('');return;}state.scenarios.push({...v,id:D.uid(),savedAt:new Date().toISOString()});D.log(state,`Saved scenario: ${v.name}`);persist('Scenario saved');route();}if(event.target.id==='settings-form'){event.preventDefault();const name=new FormData(event.target).get('brand').trim();if(!name){toast('Enter a workspace name.');return;}state.brand=name;persist('Settings saved');route();}});
+ window.addEventListener('hashchange',()=>{peoplePage=1;closeModal();route();});
+ window.addEventListener('storage',event=>{if(event.key===D.KEY&&event.newValue){try{const updated=JSON.parse(event.newValue);if(updated.version!==1||!Array.isArray(updated.employees))return;state=updated;closeModal();route();toast('Workspace updated from another tab');}catch{toast('Could not read the update from another tab.');}}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D.applyDue(state)){persist();route();}});
+ setInterval(()=>{if(!document.hidden&&D.applyDue(state)){persist();route();toast('Scheduled salary changes applied');}},60000);
+ shell();
+ if(!location.hash){const legacy=location.pathname.split('/').pop().toLowerCase();const map={'employees.html':'people','departments.html':'departments','employeeprofile.html':'people'};history.replaceState(null,'',`#/${map[legacy]||'overview'}`);}
+ route();if(storageError)toast('Could not load saved workspace. Showing sample data; storage may be unavailable.');
+})();

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="80" viewBox="0 0 300 80" fill="none">
+  <title>Paylane logo</title>
+  <desc>Paylane wordmark with a mint and white double-lane P on navy.</desc>
+  <g transform="translate(8 8)">
+    <rect width="64" height="64" rx="18" fill="#111E2C"/>
+    <path d="M19 47V18H34C41 18 46 22 46 29S41 40 34 40H29" stroke="#63D8B0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M29 47V28H34" stroke="#E8FAF3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="88" y="55" fill="#111E2C" font-family="Manrope, Arial, sans-serif" font-size="42" font-weight="800" letter-spacing="-1.7">Paylane</text>
+</svg>

@@ -1,0 +1,11 @@
+{
+  "name": "paylane-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A browser-local compensation planning workspace",
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node --test tests/domain.test.cjs",
+    "check": "node --check script.js && node --check data.js && node --check server.cjs"
+  }
+}
