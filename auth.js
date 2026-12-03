@@ -30,26 +30,30 @@
   dialog.querySelector('#accounts-close').onclick = () => dialog.close(); dialog.onclose = () => dialog.remove();
   dialog.querySelector('#access-add-employee').onclick = () => dialog.close();
   const picker = dialog.querySelector('#access-person'), editor = dialog.querySelector('#access-editor'), status = dialog.querySelector('#account-status');
+  const deletionAction = employee => employee && window.PaylaneAuth?.user.role === 'admin' ? `<div class="saved-scenario access-deletion"><div><p class="small">Employee record: <strong>${esc(employee.name)}</strong></p><p class="small muted">Permanently remove this employee and their compensation records. Any linked login account will remain.</p></div><button type="button" class="btn danger" data-action="delete-employee" data-id="${esc(employee.id)}" data-return-to="access">Delete employee</button></div>` : '';
+  dialog.addEventListener('click', event => { if (event.target.closest('[data-action="delete-employee"]')) dialog.close(); });
   picker.onchange = () => {
    status.textContent = '';
    const u = users.find(u => `user:${u.id}` === picker.value);
    if (!u) {
-    editor.innerHTML = picker.value ? '<p class="small muted">This employee has no linked account. They can sign up, then you can select their account here and link their employee record to set their access level.</p>' : '';
+    editor.innerHTML = picker.value ? '<p class="small muted">This employee has no linked account. They can sign up, then you can select their account here and link their employee record to set their access level.</p>' + deletionAction(workspace.employees.find(e => `employee:${e.id}` === picker.value)) : '';
     return;
    }
-   editor.innerHTML = `<form class="account-access" data-user="${esc(u.id)}"><h3>${esc(u.name)}</h3><p class="small muted">${esc(u.email)}</p><div class="form-grid"><div class="field"><label for="access-role">Access level</label><select id="access-role" name="role"><option value="member" ${u.role === 'member' ? 'selected' : ''}>Member</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option></select><small>Leave this unchanged to keep the current level.</small></div><div class="field"><label for="access-employee">Employee record</label><select id="access-employee" name="employeeId"><option value="">Not linked</option>${workspace.employees.filter(e => !users.some(other => other.id !== u.id && other.employeeId === e.id)).map(e => `<option value="${esc(e.id)}" ${e.id === u.employeeId ? 'selected' : ''}>${esc(e.name)} · ${esc(e.email)}</option>`).join('')}</select></div></div><button class="btn primary" type="submit">Save access</button></form>`;
+   editor.innerHTML = `<form class="account-access" data-user="${esc(u.id)}"><h3>${esc(u.name)}</h3><p class="small muted">${esc(u.email)}</p><div class="form-grid"><div class="field"><label for="access-role">Access level</label><select id="access-role" name="role"><option value="member" ${u.role === 'member' ? 'selected' : ''}>Member</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option></select><small>Leave this unchanged to keep the current level.</small></div><div class="field"><label for="access-employee">Employee record</label><select id="access-employee" name="employeeId"><option value="">Not linked</option>${workspace.employees.filter(e => !users.some(other => other.id !== u.id && other.employeeId === e.id)).map(e => `<option value="${esc(e.id)}" ${e.id === u.employeeId ? 'selected' : ''}>${esc(e.name)} · ${esc(e.email)}</option>`).join('')}</select></div></div><button class="btn primary" type="submit">Save access</button></form>${deletionAction(workspace.employees.find(e => e.id === u.employeeId))}`;
   };
   dialog.addEventListener('submit', async event => {
    event.preventDefault(); const form = event.target, button = form.querySelector('button'), values = Object.fromEntries(new FormData(form));
    button.disabled = true; picker.disabled = true;
+   editor.querySelectorAll('button').forEach(button => button.disabled = true);
    status.textContent = '';
    try {
     const { user } = await request('/api/users', 'PUT', { id: form.dataset.user, ...values });
     Object.assign(users.find(u => u.id === user.id), user);
+    picker.onchange();
     status.textContent = 'Account access saved.';
    }
    catch (error) { status.textContent = error.message; }
-   finally { button.disabled = false; picker.disabled = false; }
+   finally { button.disabled = false; picker.disabled = false; editor.querySelectorAll('button').forEach(button => button.disabled = false); }
   });
  }
  function authScreen(setup, signup = setup) {

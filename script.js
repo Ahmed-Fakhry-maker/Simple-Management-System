@@ -170,7 +170,7 @@
    if(e){Object.assign(e,data);D.log(state,`Updated employee details for ${e.name}`);}else{const salary=Math.round(Number(v.salary)*100);state.employees.push({...data,id:D.uid(),salary,status:'active',history:[{date:v.startDate,salary,reason:'Starting salary'}]});D.log(state,`Added ${data.name} to the team`);}
    persist(e?'Employee updated':'Employee added');closeModal();route();
   },e?'Save employee':'Add employee');}
- function deleteEmployee(id){
+ function deleteEmployee(id,returnToAccess=false){
   if(window.PaylaneAuth.user.role!=='admin')return;
   const e=employee(id);if(!e)return;
   modal('Delete employee',`<p class="small">Permanently delete <strong>${esc(e.name)}</strong>? This removes their employee details, salary history and all compensation requests, including scheduled changes. Any linked login account will remain and be unlinked. This cannot be undone.</p>`,async()=>{
@@ -179,6 +179,7 @@
    const fresh=await savedWorkspace(await window.PaylaneAuth.request('/api/employees/'+encodeURIComponent(id),'DELETE',{revision:serverRevision}));
    state=fresh;serverRevision=fresh.revision||0;
    closeModal();location.hash='#/people';route();toast('Employee deleted');
+   if(returnToAccess)window.PaylaneAuth.manage().catch(error=>toast('Employee deleted. Users & access could not be reopened: '+error.message));
   },'Delete employee');
   const submit=$('#modal-form').querySelector('[type="submit"]');submit.classList.replace('primary','danger');
   $('#modal-form').querySelector('[data-action="close-modal"]').focus();
@@ -197,7 +198,7 @@
  document.addEventListener('click',event=>{const el=event.target.closest('[data-action]');if(!el)return;const {action,id}=el.dataset;
   const actions={
    'toggle-menu':()=>{const open=$('#sidebar').classList.toggle('open');$('.mobile-overlay').classList.toggle('show',open);$('.menu-toggle').setAttribute('aria-expanded',String(open));},
-   'delete-employee':()=>deleteEmployee(id),'close-modal':closeModal,'add-employee':()=>editEmployee(),'edit-employee':()=>editEmployee(id),'propose':()=>propose(id),
+   'delete-employee':()=>deleteEmployee(id,el.dataset.returnTo==='access'),'close-modal':closeModal,'add-employee':()=>editEmployee(),'edit-employee':()=>editEmployee(id),'propose':()=>propose(id),
    'archive':()=>{const e=employee(id),archiving=e.status==='active';if(archiving&&state.proposals.some(p=>p.employeeId===id&&['pending','approved','failed'].includes(p.status))){toast('Review open compensation requests before archiving this employee.');return;}confirmation(archiving?'Archive employee':'Restore employee',`${archiving?'Archive':'Restore'} ${esc(e.name)}? ${archiving?'Their record and salary history will be retained. Archived employees are excluded from active salary totals.':'They will be included in active salary totals again.'}`,()=>{e.status=archiving?'archived':'active';D.log(state,`${archiving?'Archived':'Restored'} ${e.name}`);persist('Employee status updated');});},
    'budget':()=>{const d=department(id);modal('Edit department budget',`<p class="small muted" style="margin-bottom:20px">${esc(d.name)} · Current monthly salary cost ${money(D.total(state,id))}</p>${field(`Monthly budget (${state.currency})`,'budget',d.budget/100,'number','required min="0.01" max="1000000000" step="0.01"')}`,v=>{d.budget=Math.round(Number(v.budget)*100);D.log(state,`Updated budget for ${d.name}`);persist('Department budget updated');closeModal();route();});},
    'approve':()=>review(id,true),'reject':()=>review(id,false),'prev-page':()=>{peoplePage--;renderPeopleRows();},'next-page':()=>{peoplePage++;renderPeopleRows();},
