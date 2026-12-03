@@ -11,9 +11,10 @@
     "dev": "node server.cjs",
     "start": "node server.cjs",
     "seed:demo": "node seed-demo.cjs",
+    "seed:cloud-demo": "node --env-file=.env.production.local sync-demo-cloud.cjs",
     "test": "node --test tests/*.test.cjs",
     "test:cloud": "node --env-file=.env.production.local --test tests/postgres.test.cjs",
-    "check": "node --check script.js && node --check data.js && node --check server.cjs && node --check accounts.cjs && node --check auth.js && node --check database.cjs && node --check seed-demo.cjs && node --check postgres.cjs && node --check api/index.js && node --check build.cjs"
+    "check": "node --check script.js && node --check data.js && node --check server.cjs && node --check accounts.cjs && node --check auth.js && node --check database.cjs && node --check seed-demo.cjs && node --check postgres.cjs && node --check api/index.js && node --check build.cjs && node --check sync-demo-cloud.cjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

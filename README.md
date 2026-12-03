@@ -1,5 +1,7 @@
 # Paylane
 
+[Open the live app](https://simple-managementsystem.vercel.app/) · [Demo login credentials](DEMO-CREDENTIALS.md)
+
 A redesigned compensation workspace built from the original Simple Management System. HTML, CSS and JavaScript with a Node.js account and workspace API. Use Node.js 22.13+ (Node.js 24 or newer recommended). Local development uses built-in SQLite; production on Vercel uses persistent Neon PostgreSQL.
 
 ## Run
@@ -17,7 +19,7 @@ To create local demo accounts, run:
 npm run seed:demo
 ```
 
-This creates `workspace.admin@paylane.com` with administrator access and a member account for each sample employee, linked to their own employee record. Every account gets a different randomly generated password. Open `.paylane/demo-credentials.json` for the credentials. This file is excluded from Git and cannot be downloaded through the app. Running the seed again preserves existing accounts and passwords. Existing accounts from the earlier JSON store are retained.
+This creates `workspace.admin@paylane.com` with administrator access and a member account for each sample employee, linked to their own employee record. The sample accounts use the published passwords in [DEMO-CREDENTIALS.md](DEMO-CREDENTIALS.md) and [demo-credentials.json](demo-credentials.json). Local copies are also recorded in `.paylane/demo-credentials.json`. New employees without a published demo login receive a random password. Running the seed again preserves existing accounts and passwords. Existing accounts from the earlier JSON store are retained.
 
 Open http://127.0.0.1:4173. `index.html` is the main entry. The original Dashboard, Departments, Employees and EmployeeProfile HTML URLs remain available; new employee profiles use stable hash URLs such as `#/profile/emp-1`.
 
@@ -54,15 +56,15 @@ The SQL database is `.paylane/paylane.sqlite`. Set `PAYLANE_DB_FILE` to use anot
 
 When initializing a new database, the app imports `.paylane/store.json` if it exists, preserving accounts, password hashes, employee links and workspace data. The JSON source is retained as a backup and is not re-imported after initialization. The previous browser-local workspace is not automatically imported. Settings reset restores sample compensation data for all users and retains accounts. Removing an employee unlinks their account instead of assigning another person's data.
 
-The `.paylane/` directory is excluded from Git and inaccessible through the static server. To back up the database, stop the server and copy this directory, including any SQLite WAL files. Never publish the generated credentials file.
+The `.paylane/` directory is excluded from Git and inaccessible through the static server. To back up the database, stop the server and copy this directory, including any SQLite WAL files. The requested sample login credentials are published separately in `DEMO-CREDENTIALS.md`; database files, environment secrets and the cloud setup code remain excluded.
 
 Local SQLite runs on persistent disk. Vercel production uses a separate Neon PostgreSQL database. The app has no email verification, password recovery, multi-factor authentication, bank transfers or tax engine. It binds to `127.0.0.1` by default. Vercel provides HTTPS, Secure session cookies and a private administrator setup code. For other internet deployments, configure HTTPS, `COOKIE_SECURE=1` and persistent storage. Workspace saves include a revision number. Stale saves are rejected with HTTP 409 so they cannot undo a scheduled salary update or another administrator's changes. Reload after a conflict; unsaved edits must be re-entered. Database transactions prevent partial writes.
 
 ## Vercel production
 
-The production URL is https://simple-managementsystem.vercel.app/. The connected Vercel project is `ahmed-fakhry/simple-management_system`. Its free Neon database stores accounts, sessions, employees, workspace settings and rate limits in PostgreSQL tables. `api/index.js` uses `DATABASE_URL`. A missing or unavailable cloud database returns an error and never falls back to temporary SQLite storage. Local data and demo credentials are separate and are not uploaded or imported automatically.
+The production URL is https://simple-managementsystem.vercel.app/. The connected Vercel project is `ahmed-fakhry/simple-management_system`. Its free Neon database stores accounts, sessions, employees, workspace settings and rate limits in PostgreSQL tables. `api/index.js` uses `DATABASE_URL`. A missing or unavailable cloud database returns an error and never falls back to temporary SQLite storage. Local and cloud data are separate. The 13 published demo accounts can be provisioned into the existing cloud database with `npm run seed:cloud-demo` after pulling the production environment file. This command creates missing demo accounts, verifies existing ones, and rolls back if an existing account differs; it does not overwrite existing accounts or workspace records.
 
-On the first cloud visit, create your administrator account using the private `setupToken` in `.paylane/cloud-setup.json`. Enter it in **Administrator setup code**. It is stored as the production `PAYLANE_SETUP_TOKEN` secret. Initial administrator creation is serialized in a database transaction, so concurrent signups cannot create multiple initial administrators. Later signups become members. Keep the code private; `.paylane/` and environment files are excluded from Git and deployments.
+The published demo administrator is `workspace.admin@paylane.com`. If starting with an empty cloud database without the demo accounts, create your administrator account using the private `setupToken` in `.paylane/cloud-setup.json`. Enter it in **Administrator setup code**. It is stored as the production `PAYLANE_SETUP_TOKEN` secret. Initial administrator creation is serialized in a database transaction, so concurrent signups cannot create multiple initial administrators. Later signups become members. Keep the code private; `.paylane/` and environment files are excluded from Git and deployments.
 
 `npm run build` copies only public HTML, browser JavaScript, CSS and brand assets into `public/`. Server source, tests, database files and credentials are not published as static files. `vercel.json` routes `/` to `Dashboard.html`, routes `/api/*` to the cloud API, and declares a private salary-processing function. The function has no public HTTP trigger and validates scheduled events with the official Vercel SDK.
 

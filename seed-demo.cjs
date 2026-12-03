@@ -3,6 +3,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const scrypt = require('node:util').promisify(crypto.scrypt);
 const { openDatabase, defaultFile } = require('./database.cjs');
+const publishedLogins = require('./demo-credentials.json').logins;
 
 async function seedDemo(file = defaultFile) {
  const db = openDatabase(file);
@@ -16,7 +17,7 @@ async function seedDemo(file = defaultFile) {
   for (const input of accounts) {
    // Running the command again never changes existing passwords, roles or links.
    if (db.findUser(input.email)) continue;
-   const password = crypto.randomBytes(18).toString('base64url');
+   const password = publishedLogins.find(login => login.email === input.email)?.password || crypto.randomBytes(18).toString('base64url');
    const salt = crypto.randomBytes(16).toString('hex');
    const hash = (await scrypt(password, salt, 64)).toString('hex');
    db.createUser({ ...input, id: crypto.randomUUID(), salt, hash });
