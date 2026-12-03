@@ -1,12 +1,22 @@
 # Paylane
 
-A redesigned compensation workspace built from the original Simple Management System. Static HTML, CSS and JavaScript; no install or build step required. Node.js 18+ is sufficient for the development server and tests.
+A redesigned compensation workspace built from the original Simple Management System. HTML, CSS and JavaScript with a Node.js account and workspace API; no install or build step required. Use Node.js 22.13+ (Node.js 24 or newer recommended). Accounts and employee records use the built-in SQLite driver; no database server or npm dependencies are required.
 
 ## Run
 
 ```sh
-npm start
+npm run dev
 ```
+
+`npm start` also starts the same local server.
+
+To create local demo accounts, run:
+
+```sh
+npm run seed:demo
+```
+
+This creates `workspace.admin@paylane.com` with administrator access and a member account for each sample employee, linked to their own employee record. Every account gets a different randomly generated password. Open `.paylane/demo-credentials.json` for the credentials. This file is excluded from Git and cannot be downloaded through the app. Running the seed again preserves existing accounts and passwords. Existing accounts from the earlier JSON store are retained.
 
 Open http://127.0.0.1:4173. `index.html` is the main entry. The original Dashboard, Departments, Employees and EmployeeProfile HTML URLs remain available; new employee profiles use stable hash URLs such as `#/profile/emp-1`.
 
@@ -24,15 +34,28 @@ Open http://127.0.0.1:4173. `index.html` is the main entry. The original Dashboa
 
 ## How compensation works
 
-Money is stored in integer cents and displayed in USD. Monthly cost includes active employees' base salaries. Annualized cost is monthly cost multiplied by 12; neither includes taxes, benefits or deductions. Salary changes create history records instead of replacing employee details. Only one pending or approved request per employee is allowed. Approved changes apply once their effective date is reached, when the app loads, becomes visible, or during its once-per-minute check while open. They do not run while the app is closed.
+Money is stored in integer cents and displayed in USD. Monthly cost includes active employees' base salaries. Annualized cost is monthly cost multiplied by 12; neither includes taxes, benefits or deductions. Salary changes create history records instead of replacing employee details. Only one pending or approved request per employee is allowed. Approved changes become due at midnight in the workspace scheduling timezone (Settings; defaults to UTC for existing and new workspaces). The server applies due changes on startup and every minute, even with all browsers closed. API reads and saves also check for due changes. If the server is offline, overdue changes apply when it next starts. Changing the timezone affects all outstanding effective dates.
 
 Scenario adjustments are rounded per employee to the nearest cent. Scenarios never alter salaries directly. Submitting one creates reviewable proposals for changed salaries; planned hires remain estimates. Archived employees are excluded from totals and scenarios. Employees with open compensation requests must complete review/application before they can be archived.
 
-## Persistence and scope
+## Accounts and access
 
-This is a single-user interactive prototype, not a production payroll system. One local user can simulate requester and reviewer. There is no authentication, server database, bank transfer, tax engine, or enforced role separation. Do not enter real confidential employee data into the demo.
+On the first visit, create your administrator account. The first account is an **admin**; all later signups are **members**, regardless of any role supplied by the browser. Create the initial administrator before making the server accessible to others.
 
-State is persisted under `paylane.workspace.v1` in localStorage for the current browser origin. Use the local server consistently to share state between the legacy entry pages. Legacy `Employees`, `editedEmployees`, and `currentUserId` keys are preserved but are not imported. Demo employee salaries are based on the original sample; departments and roles have been reorganized for the new experience. Resetting in Settings restores the new sample workspace. External Google Fonts are optional; system fonts work offline.
+- **Admins** can view and manage corporate compensation, employees, budgets, scenarios, approvals, reports and workspace settings.
+- **Members** see their own account and their linked employee details, salary and salary history. Corporate endpoints reject member requests on the server.
+- Use **Users & access** in the administrator sidebar to change roles and link each member to an employee record after verifying their identity. Signing up with an employee email does not automatically grant access to that employee's salary. One employee can be linked to only one account.
+- Sign out is available for both roles. Passwords must have 12-128 characters and are stored as salted scrypt hashes. Sessions use HttpOnly, SameSite cookies, expire after eight hours, and survive server restarts. Signing out invalidates the session in the database. Only SHA-256 digests of session tokens are stored. Role changes apply to existing sessions on their next API request.
+
+## Database and persistence
+
+The SQL database is `.paylane/paylane.sqlite`. Set `PAYLANE_DB_FILE` to use another path. SQLite tables hold users, employee records, workspace settings and plans, sessions, and sign-in rate limits. Member profile requests select the employee record linked to the authenticated account; caller-supplied employee IDs cannot select a different person's record. SQL parameters are bound rather than interpolated. Employee links are unique foreign keys. Workspace changes use transactions, so failed writes roll back together.
+
+When initializing a new database, the app imports `.paylane/store.json` if it exists, preserving accounts, password hashes, employee links and workspace data. The JSON source is retained as a backup and is not re-imported after initialization. The previous browser-local workspace is not automatically imported. Settings reset restores sample compensation data for all users and retains accounts. Removing an employee unlinks their account instead of assigning another person's data.
+
+The `.paylane/` directory is excluded from Git and inaccessible through the static server. To back up the database, stop the server and copy this directory, including any SQLite WAL files. Never publish the generated credentials file.
+
+This database runs locally on persistent disk; no Vercel deployment or cloud database has been provisioned. The app has no email verification, password recovery, multi-factor authentication, bank transfers or tax engine. It binds to `127.0.0.1` by default. For an internet deployment, add HTTPS and set `COOKIE_SECURE=1`, use a host with persistent storage or a managed database, and provision administrator access privately. Workspace saves include a revision number. Stale saves are rejected with HTTP 409 so they cannot undo a scheduled salary update or another administrator’s changes. Reload after a conflict; unsaved edits must be re-entered. Database transactions prevent partial writes.
 
 ## Checks
 
@@ -49,4 +72,14 @@ Paylane is the working name. Alternatives included in Settings: **Compora**, **W
 
 ## Next production milestone
 
-Introduce an API and relational database, authentication and server-enforced permissions, durable scheduled processing, concurrency controls, backups and an audit trail. Country-specific payroll calculations and payments should be scoped separately.
+Add account recovery and email verification, automated backups and a longer-lived audit trail. Country-specific payroll calculations and payments should be scoped separately.
+
+## Automatic salary processing and operations
+
+The Node.js server is the scheduler; keep it running on a host with persistent disk at `PAYLANE_DB_FILE` (default `.paylane/paylane.sqlite`). Browser tabs are not required. Configure the host's process supervisor to start `npm start` on boot and restart it on failure. No hosting service or machine-level restart policy is provisioned by this repository. Avoid sleeping or ephemeral hosts if changes must apply within a minute of midnight.
+
+Approvals shows Scheduled, Applied, or Failed, the most recent processing timestamp in the workspace timezone, and any actionable failure message. Missing or archived employees and invalid salary records fail without changing salary. Correct the employee record, then use Retry as an administrator. Failed requests continue to count as open requests. Applied changes include a timestamp, attempt count, and proposal reference in salary history. Salary, history, status, and activity are committed together. Repeated checks and restarts do not reapply completed requests.
+
+If a database transaction fails, the whole batch rolls back; the server logs the error and retries on the next minute. Check server logs and restore database availability. A database outage cannot persist a failure status until storage is available. Per-request validation failures persist as Failed and require an administrator retry. Back up the database before repairing records. Never delete an applied request to retry it.
+
+To verify a deployment, approve a future-dated request, leave all browsers closed across midnight in the configured timezone, and confirm its Applied timestamp and single history entry afterward. Stop the server across another effective date, restart, and confirm the overdue request applies once. The automated tests use an isolated database and accelerated clock to cover these cases without changing real salaries.
