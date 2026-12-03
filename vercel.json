@@ -1,6 +1,33 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "regions": ["iad1"],
+  "functions": {
+    "api/index.js": { "maxDuration": 60 },
+    "api/salary-schedule.js": {
+      "maxDuration": 60,
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "same-origin" }
+    ] },
+    { "source": "/api/(.*)", "headers": [
+      { "key": "Cache-Control", "value": "no-store" }
+    ] }
+  ],
   "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/index?endpoint=:path*" },
     { "source": "/", "destination": "/Dashboard.html" }
-  ]
+  ],
+  "schedules": {
+    "paylane-salary-processing": {
+      "schedule": "*/15 * * * *",
+      "jitter": 15,
+      "function": "api/salary-schedule"
+    }
+  }
 }

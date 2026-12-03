@@ -1,0 +1,7 @@
+.git
+.paylane
+.env*
+.paylane-server*.log
+tests
+node_modules
+public

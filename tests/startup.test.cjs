@@ -12,7 +12,7 @@ test('all HTML entry pages contain valid UTF-8 and readable loading text', () =>
  }
 });
 
-async function boot({ user = null, fetchError, scriptError = false, scriptTimeout = false } = {}) {
+async function boot({ user = null, setupTokenRequired = false, fetchError, scriptError = false, scriptTimeout = false } = {}) {
  const body = { innerHTML: 'Opening your workspace', append(script) {
   if (scriptTimeout) return;
   queueMicrotask(() => scriptError ? script.onerror() : script.onload());
@@ -23,7 +23,7 @@ async function boot({ user = null, fetchError, scriptError = false, scriptTimeou
   fetch: async (url, options) => {
    assert.ok(options.signal instanceof AbortSignal);
    if (fetchError) throw Error(fetchError);
-   return { ok: true, json: async () => url === '/api/session' ? { user, setup: true } : {} };
+   return { ok: true, json: async () => url === '/api/session' ? { user, setup: true, setupTokenRequired } : {} };
   },
   setTimeout: scriptTimeout ? callback => { queueMicrotask(callback); return 1; } : setTimeout,
   clearTimeout, queueMicrotask,
@@ -34,6 +34,11 @@ async function boot({ user = null, fetchError, scriptError = false, scriptTimeou
 
 test('startup reaches account setup for a new workspace', async () => {
  assert.match(await boot(), /Create your admin account/);
+});
+
+test('cloud setup requires the private code while local setup stays simple', async () => {
+ assert.match(await boot({setupTokenRequired:true}), /Administrator setup code/);
+ assert.doesNotMatch(await boot(), /Administrator setup code/);
 });
 test('startup replaces the loading screen when the API fails', async () => {
  assert.match(await boot({ fetchError: 'Connection failed' }), /Unable to open your workspace.*Connection failed/);

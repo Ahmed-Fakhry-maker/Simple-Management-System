@@ -1,10 +1,11 @@
 # Paylane
 
-A redesigned compensation workspace built from the original Simple Management System. HTML, CSS and JavaScript with a Node.js account and workspace API; no install or build step required. Use Node.js 22.13+ (Node.js 24 or newer recommended). Accounts and employee records use the built-in SQLite driver; no database server or npm dependencies are required.
+A redesigned compensation workspace built from the original Simple Management System. HTML, CSS and JavaScript with a Node.js account and workspace API. Use Node.js 22.13+ (Node.js 24 or newer recommended). Local development uses built-in SQLite; production on Vercel uses persistent Neon PostgreSQL.
 
 ## Run
 
 ```sh
+npm install
 npm run dev
 ```
 
@@ -34,7 +35,7 @@ Open http://127.0.0.1:4173. `index.html` is the main entry. The original Dashboa
 
 ## How compensation works
 
-Money is stored in integer cents and displayed in USD. Monthly cost includes active employees' base salaries. Annualized cost is monthly cost multiplied by 12; neither includes taxes, benefits or deductions. Salary changes create history records instead of replacing employee details. Only one pending or approved request per employee is allowed. Approved changes become due at midnight in the workspace scheduling timezone (Settings; defaults to UTC for existing and new workspaces). The server applies due changes on startup and every minute, even with all browsers closed. API reads and saves also check for due changes. If the server is offline, overdue changes apply when it next starts. Changing the timezone affects all outstanding effective dates.
+Money is stored in integer cents and displayed in USD. Monthly cost includes active employees' base salaries. Annualized cost is monthly cost multiplied by 12; neither includes taxes, benefits or deductions. Salary changes create history records instead of replacing employee details. Only one pending or approved request per employee is allowed. Approved changes become due at midnight in the workspace scheduling timezone (Settings; defaults to UTC for existing and new workspaces). The local server applies due changes on startup and every minute, even with all browsers closed. Vercel uses the private 15-minute schedule described below. API reads and saves also check for due changes. If the server is offline, overdue changes apply when it next starts. Changing the timezone affects all outstanding effective dates.
 
 Scenario adjustments are rounded per employee to the nearest cent. Scenarios never alter salaries directly. Submitting one creates reviewable proposals for changed salaries; planned hires remain estimates. Archived employees are excluded from totals and scenarios. Employees with open compensation requests must complete review/application before they can be archived.
 
@@ -55,7 +56,21 @@ When initializing a new database, the app imports `.paylane/store.json` if it ex
 
 The `.paylane/` directory is excluded from Git and inaccessible through the static server. To back up the database, stop the server and copy this directory, including any SQLite WAL files. Never publish the generated credentials file.
 
-This database runs locally on persistent disk; no Vercel deployment or cloud database has been provisioned. The app has no email verification, password recovery, multi-factor authentication, bank transfers or tax engine. It binds to `127.0.0.1` by default. For an internet deployment, add HTTPS and set `COOKIE_SECURE=1`, use a host with persistent storage or a managed database, and provision administrator access privately. Workspace saves include a revision number. Stale saves are rejected with HTTP 409 so they cannot undo a scheduled salary update or another administrator’s changes. Reload after a conflict; unsaved edits must be re-entered. Database transactions prevent partial writes.
+Local SQLite runs on persistent disk. Vercel production uses a separate Neon PostgreSQL database. The app has no email verification, password recovery, multi-factor authentication, bank transfers or tax engine. It binds to `127.0.0.1` by default. Vercel provides HTTPS, Secure session cookies and a private administrator setup code. For other internet deployments, configure HTTPS, `COOKIE_SECURE=1` and persistent storage. Workspace saves include a revision number. Stale saves are rejected with HTTP 409 so they cannot undo a scheduled salary update or another administrator's changes. Reload after a conflict; unsaved edits must be re-entered. Database transactions prevent partial writes.
+
+## Vercel production
+
+The production URL is https://simple-managementsystem.vercel.app/. The connected Vercel project is `ahmed-fakhry/simple-management_system`. Its free Neon database stores accounts, sessions, employees, workspace settings and rate limits in PostgreSQL tables. `api/index.js` uses `DATABASE_URL`. A missing or unavailable cloud database returns an error and never falls back to temporary SQLite storage. Local data and demo credentials are separate and are not uploaded or imported automatically.
+
+On the first cloud visit, create your administrator account using the private `setupToken` in `.paylane/cloud-setup.json`. Enter it in **Administrator setup code**. It is stored as the production `PAYLANE_SETUP_TOKEN` secret. Initial administrator creation is serialized in a database transaction, so concurrent signups cannot create multiple initial administrators. Later signups become members. Keep the code private; `.paylane/` and environment files are excluded from Git and deployments.
+
+`npm run build` copies only public HTML, browser JavaScript, CSS and brand assets into `public/`. Server source, tests, database files and credentials are not published as static files. `vercel.json` routes `/` to `Dashboard.html`, routes `/api/*` to the cloud API, and declares a private salary-processing function. The function has no public HTTP trigger and validates scheduled events with the official Vercel SDK.
+
+The free Vercel Hobby plan runs this schedule every 15 minutes with up to 15 minutes of jitter. Salary processing can therefore happen up to about 30 minutes after the effective date starts; it does not guarantee exact-midnight processing. Workspace reads and saves also process due changes. Processing uses the workspace timezone and commits salary, status and history together. Concurrent runs cannot apply a change twice. Failed invocations are logged; the next scheduled invocation or workspace read retries processing. See [Vercel schedule limits](https://vercel.com/docs/schedules/limits).
+
+Stage a production update with `npx vercel deploy --prod --skip-domain --scope ahmed-fakhry`, verify its deployment URL, then release that tested build with `npx vercel promote <deployment-url> --scope ahmed-fakhry`. Preview deployments do not receive the production database configuration.
+
+To run cloud integration checks, pull production variables into an ignored file with `npx vercel env pull .env.production.local --environment production --scope ahmed-fakhry --yes`, then run `npm run test:cloud`. These checks create a random test schema, exercise accounts, permissions, rollback, concurrent saves and scheduled processing, and remove only that test schema afterward.
 
 ## Checks
 
@@ -76,7 +91,7 @@ Add account recovery and email verification, automated backups and a longer-live
 
 ## Automatic salary processing and operations
 
-The Node.js server is the scheduler; keep it running on a host with persistent disk at `PAYLANE_DB_FILE` (default `.paylane/paylane.sqlite`). Browser tabs are not required. Configure the host's process supervisor to start `npm start` on boot and restart it on failure. No hosting service or machine-level restart policy is provisioned by this repository. Avoid sleeping or ephemeral hosts if changes must apply within a minute of midnight.
+For local hosting, the Node.js server is the scheduler; keep it running on a host with persistent disk at `PAYLANE_DB_FILE` (default `.paylane/paylane.sqlite`). Browser tabs are not required. Configure the host's process supervisor to start `npm start` on boot and restart it on failure. Vercel production uses the private scheduled function above; a separate machine-level restart policy is not needed there. Avoid sleeping or ephemeral hosts if changes must apply within a minute of midnight.
 
 Approvals shows Scheduled, Applied, or Failed, the most recent processing timestamp in the workspace timezone, and any actionable failure message. Missing or archived employees and invalid salary records fail without changing salary. Correct the employee record, then use Retry as an administrator. Failed requests continue to count as open requests. Applied changes include a timestamp, attempt count, and proposal reference in salary history. Salary, history, status, and activity are committed together. Repeated checks and restarts do not reapply completed requests.
 

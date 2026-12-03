@@ -8,6 +8,7 @@
   if (!res.ok) { if (res.status === 401 && window.PaylaneAuth) location.reload(); throw Error(value.error || 'Request failed'); }
   return value;
  }
+ let setupTokenRequired = false;
  const logo = '<img src="assets/paylane-logo.svg" width="160" alt="Paylane">';
  async function signout() { await request('/api/signout', 'POST'); location.replace(location.pathname); }
  async function member() {
@@ -53,7 +54,7 @@
  }
  function authScreen(setup, signup = setup) {
   document.title = `${signup ? 'Sign up' : 'Sign in'} · Paylane`;
-  document.body.innerHTML = `<main class="auth-layout"><section class="auth-story">${logo}<div><span class="eyebrow">YOUR PEOPLE. YOUR WORKSPACE.</span><h1>A clearer view.<br>A space for everyone.</h1><p>Corporate insights for administrators. A personal workspace for every member.</p></div><small>Paylane · People & compensation</small></section><section class="auth-side"><div class="auth-card"><span class="badge active">${setup ? 'Set up your workspace' : 'Welcome to Paylane'}</span><h1>${setup ? 'Create your admin account' : signup ? 'Create an account' : 'Welcome back'}</h1><p class="muted">${setup ? 'The first account manages your workspace. Future signups join as members.' : signup ? 'Join as a member. Your administrator will connect your employee profile.' : 'Sign in to access your workspace.'}</p><form id="auth-form">${signup ? '<div class="field"><label for="auth-name">Full name</label><input id="auth-name" name="name" autocomplete="name" maxlength="80" required></div>' : ''}<div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="username" maxlength="150" required></div><div class="field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" ${signup ? 'minlength="12"' : ''} maxlength="128" required>${signup ? '<small>Use at least 12 characters.</small>' : ''}</div>${signup ? '<div class="field"><label for="auth-confirm">Confirm password</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>' : ''}<p class="form-error" id="auth-error" role="alert"></p><button class="btn primary auth-submit" type="submit">${signup ? 'Create account' : 'Sign in'}</button></form><p class="auth-switch">${signup ? 'Already have an account?' : 'New to Paylane?'} <button class="text-link" id="auth-switch">${signup ? 'Sign in' : 'Sign up'}</button></p></div></section></main>`;
+  document.body.innerHTML = `<main class="auth-layout"><section class="auth-story">${logo}<div><span class="eyebrow">YOUR PEOPLE. YOUR WORKSPACE.</span><h1>A clearer view.<br>A space for everyone.</h1><p>Corporate insights for administrators. A personal workspace for every member.</p></div><small>Paylane · People & compensation</small></section><section class="auth-side"><div class="auth-card"><span class="badge active">${setup ? 'Set up your workspace' : 'Welcome to Paylane'}</span><h1>${setup ? 'Create your admin account' : signup ? 'Create an account' : 'Welcome back'}</h1><p class="muted">${setup ? 'The first account manages your workspace. Future signups join as members.' : signup ? 'Join as a member. Your administrator will connect your employee profile.' : 'Sign in to access your workspace.'}</p><form id="auth-form">${signup ? '<div class="field"><label for="auth-name">Full name</label><input id="auth-name" name="name" autocomplete="name" maxlength="80" required></div>' : ''}<div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="username" maxlength="150" required></div><div class="field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" ${signup ? 'minlength="12"' : ''} maxlength="128" required>${signup ? '<small>Use at least 12 characters.</small>' : ''}</div>${signup ? '<div class="field"><label for="auth-confirm">Confirm password</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>' : ''}${setup && signup && setupTokenRequired ? '<div class="field"><label for="auth-setup">Administrator setup code</label><input id="auth-setup" name="setupToken" type="password" autocomplete="off" required><small>Use the private setup code supplied by your workspace owner.</small></div>' : ''}<p class="form-error" id="auth-error" role="alert"></p><button class="btn primary auth-submit" type="submit">${signup ? 'Create account' : 'Sign in'}</button></form><p class="auth-switch">${signup ? 'Already have an account?' : 'New to Paylane?'} <button class="text-link" id="auth-switch">${signup ? 'Sign in' : 'Sign up'}</button></p></div></section></main>`;
   document.querySelector('#auth-switch').onclick = () => authScreen(setup, !signup);
   document.querySelector('#auth-form').onsubmit = async event => {
    event.preventDefault(); const form = event.target, values = Object.fromEntries(new FormData(form)), button = form.querySelector('button[type=submit]');
@@ -65,6 +66,7 @@
  }
  try {
   const session = await request('/api/session');
+  setupTokenRequired = !!session.setupTokenRequired;
   if (!session.user) return authScreen(session.setup);
   if (session.user.role !== 'admin') {
    await member();
@@ -87,6 +89,6 @@
    document.body.append(script);
   });
  } catch (error) {
-  document.body.innerHTML = `<main class="auth-card"><h1>Unable to open your workspace</h1><p>${esc(error.message)}</p><p>Start Paylane with <code>npm start</code> and open its local server URL.</p><button class="btn" onclick="location.reload()">Try again</button></main>`;
+  document.body.innerHTML = `<main class="auth-card"><h1>Unable to open your workspace</h1><p>${esc(error.message)}</p><p>Please try again in a moment. Contact your workspace administrator if the problem continues.</p><button class="btn" onclick="location.reload()">Try again</button></main>`;
  }
 })();
