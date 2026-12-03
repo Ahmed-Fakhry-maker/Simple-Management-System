@@ -59,6 +59,21 @@ function accounts(file, options = {}) {
     return json(200, { user: publicUser(user), brand: metadata.brand, currency: metadata.currency, employee: e ? { ...e, department: metadata.departments.find(d => d.id === e.departmentId)?.name } : null });
    }
    if (user.role !== 'admin') fail(403, 'Administrator access is required.');
+   if (endpoint.startsWith('DELETE /api/employees/')) {
+    let id;
+    try { id = decodeURIComponent(endpoint.slice('DELETE /api/employees/'.length)); }
+    catch { fail(400, 'Invalid employee ID.'); }
+    const input = await body(req);
+    if (!Number.isSafeInteger(input?.revision) || input.revision < 0) fail(400, 'Include the current workspace revision.');
+    const state = await db.workspace(), employee = state.employees.find(e => e.id === id);
+    if (!employee) fail(404, 'Employee not found.');
+    if (input.revision !== state.revision) fail(409, 'The workspace changed on the server. Reload the latest data before deleting this employee.');
+    state.employees = state.employees.filter(e => e.id !== id);
+    state.proposals = state.proposals.filter(p => p.employeeId !== id);
+    require('./data.js').log(state, `Deleted employee ${employee.name}`);
+    await db.saveWorkspace(state, true);
+    return json(200, await db.workspace());
+   }
    if (endpoint === 'GET /api/workspace') { await db.applyDue(); return json(200, await db.workspace()); }
    if (endpoint === 'PUT /api/workspace') {
     const s = await body(req);

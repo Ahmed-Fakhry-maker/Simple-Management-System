@@ -27,7 +27,7 @@ Open http://127.0.0.1:4173. `index.html` is the main entry. The original Dashboa
 
 - Calculated overview, salary cost distribution and budget utilization.
 - Searchable employee directory, combined filters, sorting, pagination and filtered CSV export.
-- Add/edit employee details, archive/restore records, and compensation history.
+- Add/edit employee details, archive/restore records, admin-only employee deletion, and compensation history.
 - Editable department budgets and team drill-downs.
 - Salary proposals with impact previews, approval/rejection, and effective dates.
 - Live salary scenarios with planned hires, saved assumptions and batch proposal submission.
@@ -46,6 +46,7 @@ Scenario adjustments are rounded per employee to the nearest cent. Scenarios nev
 On the first visit, create your administrator account. The first account is an **admin**; all later signups are **members**, regardless of any role supplied by the browser. Create the initial administrator before making the server accessible to others.
 
 - **Admins** can view and manage corporate compensation, employees, budgets, scenarios, approvals, reports and workspace settings.
+- To permanently delete an employee, open their profile from **People**, choose **Delete employee**, and confirm. This removes their details, salary history and all compensation requests, including scheduled changes. Linked login accounts remain and are unlinked. Deletion cannot be undone; archive the employee instead to retain their history.
 - **Members** see their own account and their linked employee details, salary and salary history. Corporate endpoints reject member requests on the server.
 - Use **Users & access** in the administrator sidebar to change roles and link each member to an employee record after verifying their identity. Signing up with an employee email does not automatically grant access to that employee's salary. One employee can be linked to only one account.
 - Sign out is available for both roles. Passwords must have 12-128 characters and are stored as salted scrypt hashes. Sessions use HttpOnly, SameSite cookies, expire after eight hours, and survive server restarts. Signing out invalidates the session in the database. Only SHA-256 digests of session tokens are stored. Role changes apply to existing sessions on their next API request.

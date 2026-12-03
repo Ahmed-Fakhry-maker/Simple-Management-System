@@ -65,6 +65,15 @@ test('cloud database preserves accounts, permissions, revisions and exactly-once
  assert.equal(applied.proposals.at(-1).attempts,1);
  assert.equal(applied.employees[0].salary,550000);
  assert.equal(applied.employees[0].history.length,2);
+ assert.equal((await call('employees/emp-1','DELETE',{revision:applied.revision},member.cookie)).status,403);
+ assert.equal((await call('employees/emp-1','DELETE',{revision:applied.revision-1},admin.cookie)).status,409);
+ const deleted = await call('employees/emp-1','DELETE',{revision:applied.revision},admin.cookie);
+ assert.equal(deleted.status,200);
+ assert.equal(deleted.body.employees.some(e => e.id === 'emp-1'),false);
+ assert.equal(deleted.body.proposals.some(p => p.employeeId === 'emp-1'),false);
+ assert.equal(await second.employee('emp-1'),null);
+ assert.equal((await second.user(member.body.user.id)).employeeId,null);
+ assert.equal((await call('me','GET',null,member.cookie)).body.employee,null);
  assert.equal((await call('signout','POST',{},member.cookie)).status,200);
  assert.equal((await call('me','GET',null,member.cookie)).status,401);
 });
