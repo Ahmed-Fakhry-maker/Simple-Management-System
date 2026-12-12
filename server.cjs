@@ -21,7 +21,14 @@ const server = http.createServer((req, res) => {
 });
 server.on('close', () => api.close());
 if (require.main === module) {
- server.listen(port, '127.0.0.1', () => console.log(`Paylane: http://127.0.0.1:${port}`));
+ server.on('error', error => {
+  api.close();
+  if (error.code === 'EADDRINUSE') {
+   console.error(`Port ${port} is already in use. If Paylane is already running, open http://127.0.0.1:${port}/. Otherwise stop the process using this port or set PORT to another port, then start again.`);
+  } else console.error(`Unable to start Paylane: ${error.message}`);
+  process.exitCode = 1;
+ });
+ server.listen(port, '127.0.0.1', () => console.log(`Paylane: http://127.0.0.1:${server.address().port}`));
  for (const signal of ['SIGINT','SIGTERM']) process.once(signal, () => server.close());
 }
 module.exports = server;

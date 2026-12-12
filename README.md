@@ -13,6 +13,13 @@ npm run dev
 
 `npm start` also starts the same local server.
 
+Run only one of these commands at a time and open the URL printed in its terminal. Static previews and opening the HTML files directly do not serve the account API. If port 4173 is already in use by Paylane, use the running server at http://127.0.0.1:4173 instead of starting a second copy. If another application needs that port, choose another one in PowerShell:
+
+```powershell
+$env:PORT = "4174"
+npm start
+```
+
 To create local demo accounts, run:
 
 ```sh

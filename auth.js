@@ -2,9 +2,16 @@
 (async () => {
  'use strict';
  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const apiUnavailable = () => Object.assign(Error('Paylane’s API is unavailable at this address.'), { apiUnavailable: true });
  async function request(url, method = 'GET', data) {
-  const res = await fetch(url, { method, signal: AbortSignal.timeout(15000), headers: data ? {'Content-Type':'application/json'} : {}, body: data ? JSON.stringify(data) : undefined });
-  const value = await res.json();
+  let res;
+  try { res = await fetch(url, { method, signal: AbortSignal.timeout(15000), headers: data ? {'Content-Type':'application/json'} : {}, body: data ? JSON.stringify(data) : undefined }); }
+  catch { throw apiUnavailable(); }
+  if (!/^application\/json\b/i.test(res.headers.get('Content-Type') || '')) throw apiUnavailable();
+  let value;
+  try { value = await res.json(); }
+  catch { throw apiUnavailable(); }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw apiUnavailable();
   if (!res.ok) { if (res.status === 401 && window.PaylaneAuth) location.reload(); throw Error(value.error || 'Request failed'); }
   return value;
  }
@@ -56,9 +63,29 @@
    finally { button.disabled = false; picker.disabled = false; editor.querySelectorAll('button').forEach(button => button.disabled = false); }
   });
  }
+ // These two intentionally public sample logins are published in DEMO-CREDENTIALS.md.
+ const demoAccounts = [
+  { role: 'Admin', email: 'workspace.admin@paylane.com', password: 'w9BUQOqs2r_yCB8kSi_3zg2P', description: 'Explore people & compensation', initial: 'A' },
+  { role: 'Member', email: 'leanne.graham@paylane.com', password: 'l3FgFYmpAUrHnbPtbFmqPJss', description: 'Discover your personal workspace', initial: 'M' }
+ ];
+ function demoCards() {
+  return `<div class="demo-access"><h2>Take a look around</h2><p>Choose a demo account. Click a card to reveal its login.</p><div class="demo-cards">${demoAccounts.map(account => `<button type="button" class="demo-flip-card" aria-expanded="false" aria-controls="demo-${account.role.toLowerCase()}" aria-label="Reveal ${account.role.toLowerCase()} demo credentials"><span class="demo-card-inner"><span class="demo-card-face demo-card-front"><span class="demo-card-top"><span class="demo-card-avatar" aria-hidden="true">${account.initial}</span><span class="demo-card-tag">Demo account</span></span><strong class="demo-card-title">${account.role}</strong><span class="demo-card-description">${account.description}</span><span class="demo-card-hint">Reveal credentials <span aria-hidden="true">↗</span></span></span><span class="demo-card-face demo-card-back" id="demo-${account.role.toLowerCase()}" aria-hidden="true"><span class="demo-card-tag">${account.role} demo login</span><span class="demo-credential"><span>Username / email</span><span class="demo-credential-value">${esc(account.email)}</span></span><span class="demo-credential"><span>Password</span><span class="demo-credential-value">${esc(account.password)}</span></span><span class="demo-card-hint">Click to flip back <span aria-hidden="true">↶</span></span></span></span></button>`).join('')}</div></div>`;
+ }
  function authScreen(setup, signup = setup) {
   document.title = `${signup ? 'Sign up' : 'Sign in'} · Paylane`;
-  document.body.innerHTML = `<main class="auth-layout"><section class="auth-story">${logo}<div><span class="eyebrow">YOUR PEOPLE. YOUR WORKSPACE.</span><h1>A clearer view.<br>A space for everyone.</h1><p>Corporate insights for administrators. A personal workspace for every member.</p></div><small>Paylane · People & compensation</small></section><section class="auth-side"><div class="auth-card"><span class="badge active">${setup ? 'Set up your workspace' : 'Welcome to Paylane'}</span><h1>${setup ? 'Create your admin account' : signup ? 'Create an account' : 'Welcome back'}</h1><p class="muted">${setup ? 'The first account manages your workspace. Future signups join as members.' : signup ? 'Join as a member. Your administrator will connect your employee profile.' : 'Sign in to access your workspace.'}</p><form id="auth-form">${signup ? '<div class="field"><label for="auth-name">Full name</label><input id="auth-name" name="name" autocomplete="name" maxlength="80" required></div>' : ''}<div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="username" maxlength="150" required></div><div class="field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" ${signup ? 'minlength="12"' : ''} maxlength="128" required>${signup ? '<small>Use at least 12 characters.</small>' : ''}</div>${signup ? '<div class="field"><label for="auth-confirm">Confirm password</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>' : ''}${setup && signup && setupTokenRequired ? '<div class="field"><label for="auth-setup">Administrator setup code</label><input id="auth-setup" name="setupToken" type="password" autocomplete="off" required><small>Use the private setup code supplied by your workspace owner.</small></div>' : ''}<p class="form-error" id="auth-error" role="alert"></p><button class="btn primary auth-submit" type="submit">${signup ? 'Create account' : 'Sign in'}</button></form><p class="auth-switch">${signup ? 'Already have an account?' : 'New to Paylane?'} <button class="text-link" id="auth-switch">${signup ? 'Sign in' : 'Sign up'}</button></p></div></section></main>`;
+  document.body.innerHTML = `<main class="auth-layout"><section class="auth-story">${logo}<div><span class="eyebrow">YOUR PEOPLE. YOUR WORKSPACE.</span><h1>A clearer view.<br>A space for everyone.</h1><p>Corporate insights for administrators. A personal workspace for every member.</p></div>${signup ? '' : demoCards()}<small>Paylane · People & compensation</small></section><section class="auth-side"><div class="auth-card"><span class="badge active">${setup ? 'Set up your workspace' : 'Welcome to Paylane'}</span><h1>${setup ? 'Create your admin account' : signup ? 'Create an account' : 'Welcome back'}</h1><p class="muted">${setup ? 'The first account manages your workspace. Future signups join as members.' : signup ? 'Join as a member. Your administrator will connect your employee profile.' : 'Sign in to access your workspace.'}</p><form id="auth-form">${signup ? '<div class="field"><label for="auth-name">Full name</label><input id="auth-name" name="name" autocomplete="name" maxlength="80" required></div>' : ''}<div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="username" maxlength="150" required></div><div class="field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" ${signup ? 'minlength="12"' : ''} maxlength="128" required>${signup ? '<small>Use at least 12 characters.</small>' : ''}</div>${signup ? '<div class="field"><label for="auth-confirm">Confirm password</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>' : ''}${setup && signup && setupTokenRequired ? '<div class="field"><label for="auth-setup">Administrator setup code</label><input id="auth-setup" name="setupToken" type="password" autocomplete="off" required><small>Use the private setup code supplied by your workspace owner.</small></div>' : ''}<p class="form-error" id="auth-error" role="alert"></p><button class="btn primary auth-submit" type="submit">${signup ? 'Create account' : 'Sign in'}</button></form><p class="auth-switch">${signup ? 'Already have an account?' : 'New to Paylane?'} <button class="text-link" id="auth-switch">${signup ? 'Sign in' : 'Sign up'}</button></p></div></section></main>`;
+  if (!signup) document.querySelector('.demo-cards').onclick = event => {
+   const card = event.target.closest('.demo-flip-card');
+   if (!card) return;
+   const revealed = card.getAttribute('aria-expanded') !== 'true';
+   card.setAttribute('aria-expanded', String(revealed));
+   card.querySelector('.demo-card-front').setAttribute('aria-hidden', String(revealed));
+   card.querySelector('.demo-card-back').setAttribute('aria-hidden', String(!revealed));
+   const account = demoAccounts[Array.from(card.parentElement.children).indexOf(card)];
+   card.setAttribute('aria-label', revealed
+    ? `${account.role} demo credentials. Username: ${account.email}. Password: ${account.password}. Click to hide.`
+    : `Reveal ${account.role.toLowerCase()} demo credentials`);
+  };
   document.querySelector('#auth-switch').onclick = () => authScreen(setup, !signup);
   document.querySelector('#auth-form').onsubmit = async event => {
    event.preventDefault(); const form = event.target, values = Object.fromEntries(new FormData(form)), button = form.querySelector('button[type=submit]');
@@ -69,7 +96,9 @@
   };
  }
  try {
+  if (location.protocol === 'file:') throw apiUnavailable();
   const session = await request('/api/session');
+  if (typeof session.setup !== 'boolean' || (session.user !== null && typeof session.user !== 'object')) throw apiUnavailable();
   setupTokenRequired = !!session.setupTokenRequired;
   if (!session.user) return authScreen(session.setup);
   if (session.user.role !== 'admin') {
@@ -93,6 +122,10 @@
    document.body.append(script);
   });
  } catch (error) {
-  document.body.innerHTML = `<main class="auth-card"><h1>Unable to open your workspace</h1><p>${esc(error.message)}</p><p>Please try again in a moment. Contact your workspace administrator if the problem continues.</p><button class="btn" onclick="location.reload()">Try again</button></main>`;
+  const local = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  const recovery = error.apiUnavailable && local
+   ? '<p>Keep one Paylane server running with <code>npm start</code> and open the URL printed in its terminal. For the default port:</p><a class="btn primary" href="http://127.0.0.1:4173/">Open local workspace</a>'
+   : '<p>Please try again in a moment. Contact your workspace administrator if the problem continues.</p>';
+  document.body.innerHTML = `<main class="auth-card"><h1>Unable to open your workspace</h1><p>${esc(error.message)}</p>${recovery}<button class="btn" onclick="location.reload()">Try again</button></main>`;
  }
 })();
