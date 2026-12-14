@@ -3,11 +3,13 @@ const { parseScheduleEvent, ScheduleEventParseError } = require('@vercel/schedul
 
 // This function has only a private schedule trigger, not an HTTP trigger.
 module.exports = async (req, res) => {
- let db;
+ let db, demo;
  try {
   const event = await parseScheduleEvent(new Request('https://scheduler.internal', { method:'POST',headers:req.headers }));
   db = await openPostgres(process.env.DATABASE_URL);
-  const changed = await db.applyDue();
+  const privateChanged = await db.applyDue();
+  if (process.env.PAYLANE_DEMO_ENABLED !== '0') demo = await db.openDemo();
+  const changed = (await demo?.applyDue()) || privateChanged;
   console.log('Salary schedule completed:',event.executionId,changed ? 'changes applied' : 'no changes due');
   res.writeHead(200, { 'Content-Type':'application/json' });
   res.end(JSON.stringify({ ok:true,changed }));
@@ -18,5 +20,5 @@ module.exports = async (req, res) => {
   }
   console.error('Scheduled salary processing failed:',error.code || error.name);
   throw error;
- } finally { if (db) await db.close(); }
+ } finally { await Promise.all([db?.close(), demo?.close()]); }
 };

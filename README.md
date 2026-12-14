@@ -20,13 +20,17 @@ $env:PORT = "4174"
 npm start
 ```
 
-To create local demo accounts, run:
+To enable the optional local sample workspace, run
 
 ```sh
 npm run seed:demo
 ```
 
-This creates `workspace.admin@paylane.com` with administrator access and a member account for each sample employee, linked to their own employee record. The sample accounts use the published passwords in [DEMO-CREDENTIALS.md](DEMO-CREDENTIALS.md) and [demo-credentials.json](demo-credentials.json). Local copies are also recorded in `.paylane/demo-credentials.json`. New employees without a published demo login receive a random password. Running the seed again preserves existing accounts and passwords. Existing accounts from the earlier JSON store are retained.
+The seed creates a separate SQLite file by appending `.demo.sqlite` to the private database path. It uses only the published accounts in [DEMO-CREDENTIALS.md](DEMO-CREDENTIALS.md) and [demo-credentials.json](demo-credentials.json). It never imports a private workspace or creates logins for private employees. Rerunning it preserves existing accounts and passwords.
+
+Private installations can leave the demo unprovisioned. Set `PAYLANE_DEMO_ENABLED=0` to disable demo sign-ins, sessions, cards and provisioning even if a demo store exists. Sign-in cards appear only for verified sample logins. Each card has email and password copy buttons. Everyone using the demo shares the sample data, so keep personal and company information out of it.
+
+The published addresses are reserved for the sample workspace. Earlier sample accounts in the private database and their old sessions no longer grant access. Existing records remain in place. A private administrator can reassign an employee linked to a retired sample login in **Users & access**.
 
 Open http://127.0.0.1:4173. `index.html` is the main entry. The original Dashboard, Departments, Employees and EmployeeProfile HTML URLs remain available; new employee profiles use stable hash URLs such as `#/profile/emp-1`.
 
@@ -62,7 +66,7 @@ On the first visit, create your administrator account. The first account is an *
 
 The SQL database is `.paylane/paylane.sqlite`. Set `PAYLANE_DB_FILE` to use another path. SQLite tables hold users, employee records, workspace settings and plans, sessions, and sign-in rate limits. Member profile requests select the employee record linked to the authenticated account; caller-supplied employee IDs cannot select a different person's record. SQL parameters are bound rather than interpolated. Employee links are unique foreign keys. Workspace changes use transactions, so failed writes roll back together.
 
-When initializing a new database, the app imports `.paylane/store.json` if it exists, preserving accounts, password hashes, employee links and workspace data. The JSON source is retained as a backup and is not re-imported after initialization. The previous browser-local workspace is not automatically imported. Settings reset restores sample compensation data for all users and retains accounts. Removing an employee unlinks their account instead of assigning another person's data.
+When initializing a private database, the app imports `.paylane/store.json` if it exists, preserving accounts, password hashes, employee links and workspace data. The JSON source remains as a backup. Routine saves reject missing and duplicate employee IDs. Only **Delete employee** removes an individual employee and their compensation requests. In the demo, **Reset demo workspace** restores server-generated sample records and reconnects sample accounts. Private workspaces have no reset action.
 
 The `.paylane/` directory is excluded from Git and inaccessible through the static server. To back up the database, stop the server and copy this directory, including any SQLite WAL files. The requested sample login credentials are published separately in `DEMO-CREDENTIALS.md`; database files, environment secrets and the cloud setup code remain excluded.
 
@@ -70,9 +74,9 @@ Local SQLite runs on persistent disk. Vercel production uses a separate Neon Pos
 
 ## Vercel production
 
-The production URL is https://simple-managementsystem.vercel.app/. The connected Vercel project is `ahmed-fakhry/simple-management_system`. Its free Neon database stores accounts, sessions, employees, workspace settings and rate limits in PostgreSQL tables. `api/index.js` uses `DATABASE_URL`. A missing or unavailable cloud database returns an error and never falls back to temporary SQLite storage. Local and cloud data are separate. The 13 published demo accounts can be provisioned into the existing cloud database with `npm run seed:cloud-demo` after pulling the production environment file. This command creates missing demo accounts, verifies existing ones, and rolls back if an existing account differs; it does not overwrite existing accounts or workspace records.
+The production URL is https://simple-managementsystem.vercel.app/. The connected Vercel project is `ahmed-fakhry/simple-management_system`. The API uses `DATABASE_URL` for Neon PostgreSQL. Local and cloud data are separate. The private workspace uses the `public` schema. Running `npm run seed:cloud-demo` with the production environment file provisions the isolated `paylane_demo` schema and its 13 sample logins. If an existing demo account differs, the login changes roll back. Each workspace has its own users, sessions, employee records, settings and scheduled compensation changes.
 
-The published demo administrator is `workspace.admin@paylane.com`. If starting with an empty cloud database without the demo accounts, create your administrator account using the private `setupToken` in `.paylane/cloud-setup.json`. Enter it in **Administrator setup code**. It is stored as the production `PAYLANE_SETUP_TOKEN` secret. Initial administrator creation is serialized in a database transaction, so concurrent signups cannot create multiple initial administrators. Later signups become members. Keep the code private; `.paylane/` and environment files are excluded from Git and deployments.
+The first private administrator signs up with the private `setupToken` in `.paylane/cloud-setup.json`. Enter it in **Administrator setup code**. It is stored as the production `PAYLANE_SETUP_TOKEN` secret. Initial administrator creation is serialized in a database transaction, so concurrent signups cannot create multiple initial administrators. Later signups become members. Keep the code private. Git and Vercel exclude `.paylane/` and environment files.
 
 `npm run build` copies only public HTML, browser JavaScript, CSS and brand assets into `public/`. Server source, tests, database files and credentials are not published as static files. `vercel.json` routes `/` to `Dashboard.html`, routes `/api/*` to the cloud API, and declares a private salary-processing function. The function has no public HTTP trigger and validates scheduled events with the official Vercel SDK.
 
@@ -80,7 +84,7 @@ The free Vercel Hobby plan runs this schedule every 15 minutes with up to 15 min
 
 Stage a production update with `npx vercel deploy --prod --skip-domain --scope ahmed-fakhry`, verify its deployment URL, then release that tested build with `npx vercel promote <deployment-url> --scope ahmed-fakhry`. Preview deployments do not receive the production database configuration.
 
-To run cloud integration checks, pull production variables into an ignored file with `npx vercel env pull .env.production.local --environment production --scope ahmed-fakhry --yes`, then run `npm run test:cloud`. These checks create a random test schema, exercise accounts, permissions, rollback, concurrent saves and scheduled processing, and remove only that test schema afterward.
+To run cloud integration checks, pull production variables into an ignored file with `npx vercel env pull .env.production.local --environment production --scope ahmed-fakhry --yes`, then run `npm run test:cloud`. The tests create two randomly named schemas, check workspace isolation, permissions, rollback, concurrent saves and scheduled processing, then remove those schemas.
 
 ## Checks
 

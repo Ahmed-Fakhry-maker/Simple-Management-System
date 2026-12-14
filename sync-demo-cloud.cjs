@@ -2,14 +2,19 @@ const crypto = require('node:crypto');
 const scrypt = require('node:util').promisify(crypto.scrypt);
 const { Pool } = require('@neondatabase/serverless');
 const { logins } = require('./demo-credentials.json');
+const { openPostgres } = require('./postgres.cjs');
 
-async function syncDemoCloud(connectionString) {
+async function syncDemoCloud(connectionString, schema = 'paylane_demo') {
+ if (process.env.PAYLANE_DEMO_ENABLED === '0') throw Error('Demo provisioning is disabled.');
  if (!connectionString) throw Error('DATABASE_URL is required.');
+ const demo = await openPostgres(connectionString, {schema, demo:true, provision:true});
+ await demo.close();
  const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 10000 });
  let client;
  try {
   client = await pool.connect();
   await client.query('BEGIN');
+  await client.query(`SET LOCAL search_path TO "${schema}"`);
   await client.query('SELECT pg_advisory_xact_lock(703070, 1)');
   let created = 0;
   for (const login of logins) {

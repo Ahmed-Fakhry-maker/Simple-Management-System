@@ -30,6 +30,12 @@ test('only admins can delete employees, removing requests and unlinking accounts
  db.saveWorkspace(state);
  state = db.workspace();
  const endpoint = `employees/${target.id}`, input = {revision:state.revision};
+ const simple = {...state, proposals: []};
+ // Direct store writes must also protect links and reject duplicate IDs.
+ assert.throws(()=>db.saveWorkspace({...simple,employees:simple.employees.slice(1)},true),/missing/);
+ assert.throws(()=>db.saveWorkspace({...simple,employees:[...simple.employees,other]},true),/unique/);
+ assert.equal((await call('workspace','PUT',{...state,resetDemo:true},admin.cookie)).status,400);
+ assert.equal((await call('demo/reset','POST',input,admin.cookie)).status,403);
  assert.equal((await call(endpoint,'DELETE',input)).status,401);
  assert.equal((await call(endpoint,'DELETE',input,member.cookie)).status,403);
  assert.equal((await call(endpoint,'DELETE',input,admin.cookie,{Origin:'https://untrusted.example'})).status,403);

@@ -3,5 +3,6 @@
 .env*
 .paylane-server*.log
 tests
+docs
 node_modules
 public

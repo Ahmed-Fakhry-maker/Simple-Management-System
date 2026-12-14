@@ -5,30 +5,34 @@ const http = require('node:http');
 const { Pool } = require('@neondatabase/serverless');
 const { openPostgres } = require('../postgres.cjs');
 const accounts = require('../accounts.cjs');
+const { syncDemoCloud } = require('../sync-demo-cloud.cjs');
+const { logins } = require('../demo-credentials.json');
 
 test('cloud database preserves accounts, permissions, revisions and exactly-once salary processing', { skip: !process.env.DATABASE_URL }, async t => {
  const schema = `paylane_test_${crypto.randomBytes(8).toString('hex')}`;
  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
  await pool.query(`CREATE SCHEMA "${schema}"`);
- let db, second, server;
+ let db, second, server, api;
  t.after(async () => {
   if (server) await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
-  if (db) await db.close();
+  if (api) await api.close();
+  else if (db) await db.close();
   if (second) await second.close();
   // Delete only this randomly named test schema, never application tables.
   assert.match(schema,/^paylane_test_[0-9a-f]{16}$/);
+  await pool.query(`DROP SCHEMA IF EXISTS "${schema}_demo" CASCADE`);
   await pool.query(`DROP SCHEMA "${schema}" CASCADE`);
   await pool.end();
  });
  db = await openPostgres(process.env.DATABASE_URL, { schema, setupToken: 'private-test-code' });
- const api = accounts(null, { db, scheduler: false, setupTokenRequired: true, secureCookie: true });
+ api = accounts(null, { db, scheduler: false, setupTokenRequired: true, secureCookie: true });
  server = http.createServer(api);
  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
  async function call(endpoint, method='GET', data, cookie) {
   const res = await fetch(`http://127.0.0.1:${server.address().port}/api/${endpoint}`, { method, headers: { 'Content-Type':'application/json', ...(cookie ? {Cookie:cookie} : {}) }, body: data ? JSON.stringify(data) : undefined });
   return { status: res.status, body: await res.json(), cookie: res.headers.get('set-cookie')?.split(';')[0], headers: res.headers };
  }
- assert.deepEqual((await call('session')).body, { user:null,setup:true,setupTokenRequired:true });
+ assert.deepEqual((await call('session')).body, { user:null,setup:true,setupTokenRequired:true,demo:false,demoLogins:[] });
  const details = { name:'Cloud test',email:'admin@example.test',password:'test-password-only-123' };
  assert.equal((await call('signup','POST',details)).status,403);
  assert.equal((await db.users()).length,0);
@@ -65,6 +69,32 @@ test('cloud database preserves accounts, permissions, revisions and exactly-once
  assert.equal(applied.proposals.at(-1).attempts,1);
  assert.equal(applied.employees[0].salary,550000);
  assert.equal(applied.employees[0].history.length,2);
+ const incomplete = structuredClone(applied);
+ incomplete.employees.shift();
+ assert.equal((await call('workspace','PUT',incomplete,admin.cookie)).status,409);
+ const duplicate = structuredClone(applied);
+ duplicate.employees.push(duplicate.employees[0]);
+ assert.equal((await call('workspace','PUT',duplicate,admin.cookie)).status,400);
+ assert.deepEqual(await db.workspace(),applied);
+ assert.equal((await db.user(member.body.user.id)).employeeId,'emp-1');
+ assert.equal((await call('demo/reset','POST',{revision:applied.revision},admin.cookie)).status,403);
+
+ // Provision only the paired throwaway demo schema and verify independent sessions and writes.
+ assert.equal((await syncDemoCloud(process.env.DATABASE_URL,schema+'_demo')).created,13);
+ const available = (await call('session')).body.demoLogins;
+ assert.deepEqual(available.map(l=>l.email),logins.slice(0,2).map(l=>l.email));
+ const sample = await call('signin','POST',available[0]);
+ assert.equal(sample.status,200);
+ assert.equal((await call('session','GET',null,sample.cookie)).body.demo,true);
+ assert.equal((await call('users','GET',null,sample.cookie)).body.users.length,13);
+ const demo = (await call('workspace','GET',null,sample.cookie)).body;
+ assert.equal(demo.brand,'Paylane');
+ const removed = await call('employees/emp-1','DELETE',{revision:demo.revision},sample.cookie);
+ assert.equal(removed.status,200);
+ const restored = await call('demo/reset','POST',{revision:removed.body.revision},sample.cookie);
+ assert.equal(restored.status,200);
+ assert.equal(restored.body.employees.length,12);
+ assert.deepEqual(await db.workspace(),applied);
  assert.equal((await call('employees/emp-1','DELETE',{revision:applied.revision},member.cookie)).status,403);
  assert.equal((await call('employees/emp-1','DELETE',{revision:applied.revision-1},admin.cookie)).status,409);
  const deleted = await call('employees/emp-1','DELETE',{revision:applied.revision},admin.cookie);

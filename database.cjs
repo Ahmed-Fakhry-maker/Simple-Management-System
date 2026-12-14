@@ -3,11 +3,13 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const D = require('./data.js');
+const { checkRoster, isDemoEmail } = require('./workspace-rules.cjs');
 
 const defaultFile = path.join(__dirname, '.paylane', 'paylane.sqlite');
 const digest = token => crypto.createHash('sha256').update(token).digest('hex');
 
-function openDatabase(file = defaultFile) {
+const demoFile = file => file + '.demo.sqlite';
+function openDatabase(file = defaultFile, { demo = false } = {}) {
  if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
  const sql = new DatabaseSync(file);
  sql.exec(`
@@ -51,18 +53,18 @@ function openDatabase(file = defaultFile) {
   try { const result = action(); sql.exec('COMMIT'); return result; }
   catch (error) { sql.exec('ROLLBACK'); throw error; }
  }
- function writeWorkspace(state) {
+ function writeWorkspace(state, { deleteId, reset = false } = {}) {
   const { employees, ...metadata } = state;
+  if (!reset) checkRoster(sql.prepare('SELECT id FROM employees').all().map(e => e.id), employees, deleteId);
   metadata.timezone ||= 'UTC';
   const current = sql.prepare('SELECT document FROM workspace WHERE id=1').get();
   metadata.revision = (current ? JSON.parse(current.document).revision || 0 : 0) + 1;
   sql.prepare('INSERT INTO workspace(id, document) VALUES(1, ?) ON CONFLICT(id) DO UPDATE SET document = excluded.document').run(JSON.stringify(metadata));
   const upsert = sql.prepare('INSERT INTO employees(id, name, email, profile) VALUES(?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, email=excluded.email, profile=excluded.profile');
-  const ids = new Set(employees.map(e => e.id));
+  if (reset) sql.exec('DELETE FROM employees');
+  if (deleteId) sql.prepare('DELETE FROM employees WHERE id = ?').run(deleteId);
   for (const e of employees) upsert.run(e.id, e.name, e.email, JSON.stringify(e));
-  for (const e of sql.prepare('SELECT id FROM employees').all()) {
-   if (!ids.has(e.id)) sql.prepare('DELETE FROM employees WHERE id = ?').run(e.id);
-  }
+  if (reset) sql.exec('UPDATE users SET employeeId = (SELECT id FROM employees WHERE lower(employees.email) = lower(users.email))');
  }
  function insertUser(user) {
   sql.prepare('INSERT INTO users(id, name, email, role, employeeId, salt, hash) VALUES(?, ?, ?, ?, ?, ?, ?)')
@@ -71,7 +73,7 @@ function openDatabase(file = defaultFile) {
  // Import the earlier JSON store only when initializing a new database.
  if (!sql.prepare('SELECT id FROM workspace WHERE id=1').get()) {
   try {
-   const legacyFile = file === ':memory:' ? null : path.join(path.dirname(file), 'store.json');
+   const legacyFile = demo || file === ':memory:' ? null : path.join(path.dirname(file), 'store.json');
    const legacy = legacyFile && fs.existsSync(legacyFile) ? JSON.parse(fs.readFileSync(legacyFile, 'utf8')) : null;
    transaction(() => {
     writeWorkspace(legacy?.workspace || D.seed());
@@ -80,29 +82,42 @@ function openDatabase(file = defaultFile) {
   } catch (error) { sql.close(); throw error; }
  }
  const store = {
-  file,
+  file, demo,
+  openDemo: () => !demo && file !== ':memory:' && fs.existsSync(demoFile(file)) ? openDatabase(demoFile(file), { demo: true }) : null,
   close: () => sql.close(),
   users: () => sql.prepare('SELECT id, name, email, role, employeeId FROM users ORDER BY rowid').all(),
   findUser: email => sql.prepare('SELECT * FROM users WHERE email = ? COLLATE NOCASE').get(email),
   user: id => sql.prepare('SELECT * FROM users WHERE id = ?').get(id),
   createUser: input => transaction(() => {
-   const role = input.role || (sql.prepare('SELECT id FROM users LIMIT 1').get() ? 'member' : 'admin');
+   const role = input.role || (store.users().some(u => !isDemoEmail(u.email)) ? 'member' : 'admin');
    const user = { ...input, role, employeeId: input.employeeId || null };
    insertUser(user); return user;
   }),
-  updateUser: (id, role, employeeId) => sql.prepare('UPDATE users SET role = ?, employeeId = ? WHERE id = ?').run(role, employeeId || null, id),
+  updateUser: (id, role, employeeId) => transaction(() => {
+   // A retired sample login can still have a legacy link until the owner reassigns it.
+   if (!demo && employeeId) {
+    const linked = sql.prepare('SELECT id,email FROM users WHERE employeeId = ?').get(employeeId);
+    if (linked && isDemoEmail(linked.email)) sql.prepare('UPDATE users SET employeeId = NULL WHERE id = ?').run(linked.id);
+   }
+   return sql.prepare('UPDATE users SET role = ?, employeeId = ? WHERE id = ?').run(role, employeeId || null, id);
+  }),
   employee: id => {
    const row = sql.prepare('SELECT profile FROM employees WHERE id = ?').get(id || '');
    return row ? JSON.parse(row.profile) : null;
   },
   metadata: () => JSON.parse(sql.prepare('SELECT document FROM workspace WHERE id=1').get().document),
   workspace: () => transaction(() => ({ ...store.metadata(), employees: sql.prepare('SELECT profile FROM employees ORDER BY rowid').all().map(e => JSON.parse(e.profile)) })),
-  saveWorkspace: (state, checkRevision = false) => transaction(() => {
+  saveWorkspace: (state, checkRevision = false, deleteId) => transaction(() => {
    if (checkRevision && (state.revision || 0) !== (store.metadata().revision || 0)) {
     throw Object.assign(new Error('The workspace changed on the server. Reload the latest data before saving again.'), { status: 409 });
    }
-   writeWorkspace(state);
+   writeWorkspace(state, { deleteId });
    return store.metadata().revision;
+  }),
+  resetDemo: revision => transaction(() => {
+   if (!demo) throw Object.assign(Error('Reset is only available in the demo.'), { status: 403 });
+   if (revision !== store.metadata().revision) throw Object.assign(Error('Reload the demo before resetting.'), { status: 409 });
+   writeWorkspace(D.seed(), { reset: true });
   }),
   applyDue: (now = new Date(), retryId) => transaction(() => {
    const state = { ...store.metadata(), employees: sql.prepare('SELECT profile FROM employees ORDER BY rowid').all().map(e => JSON.parse(e.profile)) };
@@ -130,4 +145,4 @@ function openDatabase(file = defaultFile) {
  };
  return store;
 }
-module.exports = { openDatabase, defaultFile };
+module.exports = { openDatabase, defaultFile, demoFile };

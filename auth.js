@@ -3,9 +3,12 @@
  'use strict';
  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const apiUnavailable = () => Object.assign(Error('Paylane’s API is unavailable at this address.'), { apiUnavailable: true });
+ let workspaceKind;
  async function request(url, method = 'GET', data) {
   let res;
-  try { res = await fetch(url, { method, signal: AbortSignal.timeout(15000), headers: data ? {'Content-Type':'application/json'} : {}, body: data ? JSON.stringify(data) : undefined }); }
+  const headers = data ? {'Content-Type':'application/json'} : {};
+  if (workspaceKind) headers['X-Paylane-Workspace'] = workspaceKind;
+  try { res = await fetch(url, { method, signal: AbortSignal.timeout(15000), headers, body: data ? JSON.stringify(data) : undefined }); }
   catch { throw apiUnavailable(); }
   if (!/^application\/json\b/i.test(res.headers.get('Content-Type') || '')) throw apiUnavailable();
   let value;
@@ -63,29 +66,73 @@
    finally { button.disabled = false; picker.disabled = false; editor.querySelectorAll('button').forEach(button => button.disabled = false); }
   });
  }
- // These two intentionally public sample logins are published in DEMO-CREDENTIALS.md.
- const demoAccounts = [
-  { role: 'Admin', email: 'workspace.admin@paylane.com', password: 'w9BUQOqs2r_yCB8kSi_3zg2P', description: 'Explore people & compensation', initial: 'A' },
-  { role: 'Member', email: 'leanne.graham@paylane.com', password: 'l3FgFYmpAUrHnbPtbFmqPJss', description: 'Discover your personal workspace', initial: 'M' }
- ];
- function demoCards() {
-  return `<div class="demo-access"><h2>Take a look around</h2><p>Choose a demo account. Click a card to reveal its login.</p><div class="demo-cards">${demoAccounts.map(account => `<button type="button" class="demo-flip-card" aria-expanded="false" aria-controls="demo-${account.role.toLowerCase()}" aria-label="Reveal ${account.role.toLowerCase()} demo credentials"><span class="demo-card-inner"><span class="demo-card-face demo-card-front"><span class="demo-card-top"><span class="demo-card-avatar" aria-hidden="true">${account.initial}</span><span class="demo-card-tag">Demo account</span></span><strong class="demo-card-title">${account.role}</strong><span class="demo-card-description">${account.description}</span><span class="demo-card-hint">Reveal credentials <span aria-hidden="true">↗</span></span></span><span class="demo-card-face demo-card-back" id="demo-${account.role.toLowerCase()}" aria-hidden="true"><span class="demo-card-tag">${account.role} demo login</span><span class="demo-credential"><span>Username / email</span><span class="demo-credential-value">${esc(account.email)}</span></span><span class="demo-credential"><span>Password</span><span class="demo-credential-value">${esc(account.password)}</span></span><span class="demo-card-hint">Click to flip back <span aria-hidden="true">↶</span></span></span></span></button>`).join('')}</div></div>`;
+ let demoAccounts = [];
+ function demoCredential(account, field, label) {
+  return `<div class="demo-credential">
+   <span role="status">${label}</span>
+   <span class="demo-credential-value">${esc(account[field])}</span>
+   <button type="button" class="demo-copy" title="Copy ${field}" aria-label="Copy ${field} for ${account.role} demo">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+     <path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1 M11 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/>
+     <path class="demo-check" d="m5 12 4 4L19 6"/>
+    </svg>
+   </button>
+  </div>`;
  }
- function authScreen(setup, signup = setup) {
-  document.title = `${signup ? 'Sign up' : 'Sign in'} · Paylane`;
-  document.body.innerHTML = `<main class="auth-layout"><section class="auth-story">${logo}<div><span class="eyebrow">YOUR PEOPLE. YOUR WORKSPACE.</span><h1>A clearer view.<br>A space for everyone.</h1><p>Corporate insights for administrators. A personal workspace for every member.</p></div>${signup ? '' : demoCards()}<small>Paylane · People & compensation</small></section><section class="auth-side"><div class="auth-card"><span class="badge active">${setup ? 'Set up your workspace' : 'Welcome to Paylane'}</span><h1>${setup ? 'Create your admin account' : signup ? 'Create an account' : 'Welcome back'}</h1><p class="muted">${setup ? 'The first account manages your workspace. Future signups join as members.' : signup ? 'Join as a member. Your administrator will connect your employee profile.' : 'Sign in to access your workspace.'}</p><form id="auth-form">${signup ? '<div class="field"><label for="auth-name">Full name</label><input id="auth-name" name="name" autocomplete="name" maxlength="80" required></div>' : ''}<div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="username" maxlength="150" required></div><div class="field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" ${signup ? 'minlength="12"' : ''} maxlength="128" required>${signup ? '<small>Use at least 12 characters.</small>' : ''}</div>${signup ? '<div class="field"><label for="auth-confirm">Confirm password</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>' : ''}${setup && signup && setupTokenRequired ? '<div class="field"><label for="auth-setup">Administrator setup code</label><input id="auth-setup" name="setupToken" type="password" autocomplete="off" required><small>Use the private setup code supplied by your workspace owner.</small></div>' : ''}<p class="form-error" id="auth-error" role="alert"></p><button class="btn primary auth-submit" type="submit">${signup ? 'Create account' : 'Sign in'}</button></form><p class="auth-switch">${signup ? 'Already have an account?' : 'New to Paylane?'} <button class="text-link" id="auth-switch">${signup ? 'Sign in' : 'Sign up'}</button></p></div></section></main>`;
-  if (!signup) document.querySelector('.demo-cards').onclick = event => {
-   const card = event.target.closest('.demo-flip-card');
-   if (!card) return;
-   const revealed = card.getAttribute('aria-expanded') !== 'true';
-   card.setAttribute('aria-expanded', String(revealed));
-   card.querySelector('.demo-card-front').setAttribute('aria-hidden', String(revealed));
-   card.querySelector('.demo-card-back').setAttribute('aria-hidden', String(!revealed));
-   const account = demoAccounts[Array.from(card.parentElement.children).indexOf(card)];
-   card.setAttribute('aria-label', revealed
-    ? `${account.role} demo credentials. Username: ${account.email}. Password: ${account.password}. Click to hide.`
-    : `Reveal ${account.role.toLowerCase()} demo credentials`);
+ function demoCards() {
+  if (!demoAccounts.length) return '';
+  return `<div class="demo-access"><h2>Take a look around</h2><p>Flip a card to copy a login. This shared demo is for sample data only.</p>
+   <div class="demo-cards">${demoAccounts.map(account => `
+    <div class="demo-flip-card">
+     <button type="button" class="demo-card-toggle" aria-expanded="false" aria-controls="demo-${account.role.toLowerCase()}" aria-label="${account.role} demo credentials"></button>
+     <div class="demo-card-inner">
+      <div class="demo-card-face demo-card-front" aria-hidden="true">
+       <span class="demo-card-top"><span class="demo-card-avatar">${account.initial}</span><span class="demo-card-tag">Demo account</span></span>
+       <strong class="demo-card-title">${account.role}</strong>
+       <span class="demo-card-description">${account.description}</span>
+       <span class="demo-card-hint">Reveal credentials <span>↗</span></span>
+      </div>
+      <div class="demo-card-face demo-card-back" id="demo-${account.role.toLowerCase()}" inert>
+       <span class="demo-card-tag">${account.role} demo login</span>
+       ${demoCredential(account, 'email', 'Email')}
+       ${demoCredential(account, 'password', 'Password')}
+       <span class="demo-card-hint">Click to flip back <span aria-hidden="true">↶</span></span>
+      </div>
+     </div>
+    </div>`).join('')}</div></div>`;
+ }
+ function bindDemoCard(card) {
+  const toggle = card.querySelector('.demo-card-toggle'), back = card.querySelector('.demo-card-back');
+  toggle.onclick = () => {
+   back.inert = !back.inert;
+   toggle.setAttribute('aria-expanded', String(!back.inert));
   };
+  back.querySelectorAll('.demo-credential').forEach(row => {
+   const button = row.querySelector('.demo-copy'), value = row.querySelector('.demo-credential-value');
+   const status = row.querySelector('[role="status"]'), label = status.textContent;
+   let timer;
+   button.onclick = async () => {
+    try {
+     await navigator.clipboard.writeText(value.textContent);
+     button.classList.add('copied');
+     status.textContent = `${label} copied`;
+    } catch {
+     button.classList.remove('copied');
+     window.getSelection()?.selectAllChildren(value);
+     status.textContent = `Copy ${label.toLowerCase()} manually`;
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+     button.classList.remove('copied');
+     status.textContent = label;
+    }, 2500);
+   };
+  });
+ }
+ function authScreen(setup, signup = setup && !demoAccounts.length) {
+  document.title = `${signup ? 'Sign up' : 'Sign in'} · Paylane`;
+  document.body.innerHTML = `<main class="auth-layout"><section class="auth-story">${logo}<div><span class="eyebrow">YOUR PEOPLE. YOUR WORKSPACE.</span><h1>A clearer view.<br>A space for everyone.</h1><p>Corporate insights for administrators. A personal workspace for every member.</p></div>${signup ? '' : demoCards()}<small>Paylane · People & compensation</small></section><section class="auth-side"><div class="auth-card"><span class="badge active">${setup && signup ? 'Set up your workspace' : 'Welcome to Paylane'}</span><h1>${setup && signup ? 'Create your admin account' : signup ? 'Create an account' : 'Welcome back'}</h1><p class="muted">${setup && signup ? 'The first account manages your workspace. Future signups join as members.' : signup ? 'Join as a member. Your administrator will connect your employee profile.' : 'Sign in to access your workspace.'}</p><form id="auth-form">${signup ? '<div class="field"><label for="auth-name">Full name</label><input id="auth-name" name="name" autocomplete="name" maxlength="80" required></div>' : ''}<div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="username" maxlength="150" required></div><div class="field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" ${signup ? 'minlength="12"' : ''} maxlength="128" required>${signup ? '<small>Use at least 12 characters.</small>' : ''}</div>${signup ? '<div class="field"><label for="auth-confirm">Confirm password</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></div>' : ''}${setup && signup && setupTokenRequired ? '<div class="field"><label for="auth-setup">Administrator setup code</label><input id="auth-setup" name="setupToken" type="password" autocomplete="off" required><small>Use the private setup code supplied by your workspace owner.</small></div>' : ''}<p class="form-error" id="auth-error" role="alert"></p><button class="btn primary auth-submit" type="submit">${signup ? 'Create account' : 'Sign in'}</button></form><p class="auth-switch">${signup ? 'Already have an account?' : 'New to Paylane?'} <button class="text-link" id="auth-switch">${signup ? 'Sign in' : 'Sign up'}</button></p></div></section></main>`;
+  if (!signup && demoAccounts.length) document.querySelectorAll('.demo-flip-card').forEach(bindDemoCard);
   document.querySelector('#auth-switch').onclick = () => authScreen(setup, !signup);
   document.querySelector('#auth-form').onsubmit = async event => {
    event.preventDefault(); const form = event.target, values = Object.fromEntries(new FormData(form)), button = form.querySelector('button[type=submit]');
@@ -100,7 +147,15 @@
   const session = await request('/api/session');
   if (typeof session.setup !== 'boolean' || (session.user !== null && typeof session.user !== 'object')) throw apiUnavailable();
   setupTokenRequired = !!session.setupTokenRequired;
-  if (!session.user) return authScreen(session.setup);
+  if (!session.user) {
+   demoAccounts = (session.demoLogins || []).map(({role, email, password}) => ({
+    email, password, ...(role === 'admin'
+     ? {role: 'Admin', description: 'Explore people & compensation', initial: 'A'}
+     : {role: 'Member', description: 'Discover your personal workspace', initial: 'M'})
+   }));
+   return authScreen(session.setup);
+  }
+  workspaceKind = session.demo ? 'demo' : 'private';
   if (session.user.role !== 'admin') {
    await member();
    let refreshing=false;
@@ -109,7 +164,7 @@
    document.addEventListener('visibilitychange',refresh);
    return;
   }
-  window.PaylaneAuth = { user: session.user, workspace: await request('/api/workspace'), request, signout, manage };
+  window.PaylaneAuth = { user: session.user, demo: session.demo, workspace: await request('/api/workspace'), request, signout, manage };
   document.addEventListener('click', event => {
    if (event.target.closest('[data-account-action="signout"]')) signout().catch(error => alert(error.message));
    if (event.target.closest('[data-account-action="manage"]')) manage().catch(error => alert(error.message));

@@ -28,7 +28,10 @@ test('legacy JSON data migrates once and employee links remain relational', t =>
   invalid.brand = 'Must roll back'; invalid.employees[0].name = null;
   assert.throws(() => db.saveWorkspace(invalid));
   assert.equal(db.workspace().brand,'Migrated company');
-  const removed = db.workspace(); removed.employees = removed.employees.filter(e => e.id !== 'emp-1'); db.saveWorkspace(removed);
+  const removed = db.workspace(); removed.employees = removed.employees.filter(e => e.id !== 'emp-1');
+  assert.throws(() => db.saveWorkspace(removed), /employee is missing/);
+  assert.equal(db.user('legacy').employeeId, 'emp-1');
+  db.saveWorkspace(removed, true, 'emp-1');
   assert.equal(db.user('legacy').employeeId,null);
  } finally { db.close(); }
  assert.ok(fs.existsSync(path.join(dir,'store.json'))); // Source retained for backup.
@@ -38,11 +41,14 @@ test('seed creates usable admin and 12 linked employee logins without resetting 
  const dir = fs.mkdtempSync(path.join(os.tmpdir(),'paylane-seed-')), file = path.join(dir,'test.sqlite');
  let api, server;
  t.after(async () => { if(server) await new Promise(resolve => server.close(resolve)); fs.rmSync(dir,{recursive:true,force:true}); });
- const first = await seedDemo(file), credentials = JSON.parse(fs.readFileSync(first.credentialsFile,'utf8'));
+ const first = await seedDemo(file), credentials = require('../demo-credentials.json');
  assert.equal(first.created,13);
  assert.equal((await seedDemo(file)).created,0);
- assert.deepEqual(JSON.parse(fs.readFileSync(first.credentialsFile,'utf8')),credentials);
- const db = openDatabase(file);
+ assert.notEqual(first.databaseFile, file);
+ const primary = openDatabase(file);
+ assert.equal(primary.users().length,0);
+ const db = primary.openDemo();
+ primary.close();
  assert.equal(db.users().filter(u => u.role === 'admin').length,1);
  assert.equal(db.users().filter(u => u.role === 'member' && u.employeeId).length,12);
  const employees = db.workspace().employees; db.close();

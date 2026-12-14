@@ -2,7 +2,7 @@
 
 Sign in at [Paylane](https://simple-managementsystem.vercel.app/).
 
-These are shared demo accounts for the sample workspace. Members see only their own linked employee record.
+These accounts share an isolated sample workspace. Use fictional data only. Members see their own linked sample employee record. Flip a card on the sign-in screen to copy the email and password separately.
 
 | Name | Role | Email | Password |
 | --- | --- | --- | --- |

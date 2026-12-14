@@ -1,15 +1,51 @@
 const crypto = require('node:crypto');
 const scrypt = require('node:util').promisify(crypto.scrypt);
+const { isDemoEmail } = require('./workspace-rules.cjs');
+const { logins } = require('./demo-credentials.json');
+const featured = ['admin', 'member'].map(role => logins.find(login => login.role === role));
+
+async function matchesPassword(account, password) {
+ const hash = await scrypt(password, account?.salt || 'invalid-account-salt', 64);
+ const stored = Buffer.from(account?.hash || '', 'hex');
+ return stored.length === hash.length && crypto.timingSafeEqual(hash, stored);
+}
+
+async function availableDemos(db) {
+ if (!db?.demo) return [];
+ const cards = await Promise.all(featured.map(async ({ role, email, password }) => {
+  const user = await db.findUser(email);
+  if (user?.role === role && await matchesPassword(user, password)) return { role, email, password };
+ }));
+ return cards.filter(Boolean);
+}
+
 function accounts(file, options = {}) {
- const db = options.db || require('./database.cjs').openDatabase(file);
- const processDue = () => {
-  try { return Promise.resolve(db.applyDue(options.now ? options.now() : new Date())).catch(error => console.error('Salary scheduler failed:', error.message)); }
+ const primary = options.db || require('./database.cjs').openDatabase(file);
+ let demo, openingDemo, closed = false;
+ async function demoStore() {
+  if (process.env.PAYLANE_DEMO_ENABLED === '0') return null;
+  if (demo) return demo;
+  openingDemo ||= Promise.resolve(primary.openDemo());
+  try {
+   const sample = await openingDemo;
+   if (sample && !sample.demo) throw Error('Expected an isolated demo workspace.');
+   demo = sample;
+   return demo;
+  } finally { openingDemo = null; }
+ }
+ const processDue = async () => {
+  try {
+   const now = options.now ? options.now() : new Date();
+   await primary.applyDue(now);
+   if (!closed) await (await demoStore())?.applyDue(now);
+  }
   catch (error) { console.error('Salary scheduler failed; will retry on the next tick:', error.message); }
  };
- if (options.scheduler !== false) processDue();
  const timer = options.scheduler === false ? null : setInterval(processDue, options.intervalMs || 60000);
  timer?.unref();
+ if (timer) processDue();
  const publicUser = ({ id, name, email, role, employeeId }) => ({ id, name, email, role, employeeId });
+ const activeUsers = async store => (await store.users()).filter(u => isDemoEmail(u.email) === store.demo);
  const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
  async function body(req) {
   if (req.body !== undefined) {
@@ -25,14 +61,17 @@ function accounts(file, options = {}) {
   try {
    if (req.method !== 'GET' && (req.headers['sec-fetch-site'] === 'cross-site' || (req.headers.origin && ![`http://${req.headers.host}`, `https://${req.headers.host}`].includes(req.headers.origin)))) fail(403, 'Invalid request origin');
    const token = /(?:^|;\s*)paylane_session=([^;]+)/.exec(req.headers.cookie || '')?.[1];
-   const user = await db.sessionUser(token);
    const endpoint = `${req.method} ${new URL(req.url, 'http://localhost').pathname}`;
-   if (endpoint === 'GET /api/session') return json(200, { user: user ? publicUser(user) : null, setup: !(await db.users()).length, setupTokenRequired: !!options.setupTokenRequired });
+   // The prefix selects a store only. Each store validates its own complete token.
+   const sessionDb = token?.startsWith('demo.') ? await demoStore() : primary;
    if (['POST /api/signup', 'POST /api/signin'].includes(endpoint)) {
     const now = Date.now(), key = options.clientAddress ? options.clientAddress(req) : req.socket.remoteAddress;
-    if (await db.consumeAttempt(key, now) > 30) fail(429, 'Too many attempts. Try again in 15 minutes.');
+    if (await primary.consumeAttempt(key, now) > 30) fail(429, 'Too many attempts. Try again in 15 minutes.');
     const input = await body(req), email = String(input.email || '').trim().toLowerCase(), password = String(input.password || '');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 150 || password.length > 128) fail(400, 'Enter a valid email and password.');
+    const published = isDemoEmail(email);
+    if (published && endpoint === 'POST /api/signup') fail(409, 'This address is reserved for a sample account.');
+    const db = published ? await demoStore() : primary;
     let account;
     if (endpoint === 'POST /api/signup') {
      const name = String(input.name || '').trim();
@@ -42,16 +81,32 @@ function accounts(file, options = {}) {
      try { account = await db.createUser({ id: crypto.randomUUID(), name, email, salt, hash }, input.setupToken); }
      catch (error) { if (error.code === '23505' || error.message.includes('UNIQUE constraint')) fail(409, 'This email already has an account.'); throw error; }
     } else {
-     account = await db.findUser(email);
-     const hash = await scrypt(password, account?.salt || 'invalid-account-salt', 64);
-     if (!account || !crypto.timingSafeEqual(hash, Buffer.from(account.hash, 'hex'))) fail(401, 'Email or password is incorrect.');
+     account = await db?.findUser(email);
+     if (!await matchesPassword(account, password)) fail(401, 'Email or password is incorrect.');
     }
-    const newToken = crypto.randomBytes(32).toString('hex'); await db.removeSession(token);
+    const newToken = (published ? 'demo.' : '') + crypto.randomBytes(32).toString('hex');
+    await sessionDb?.removeSession(token);
     await db.addSession(newToken, account.id, now + 28800000);
     res.setHeader('Set-Cookie', `paylane_session=${newToken}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${options.secureCookie || process.env.COOKIE_SECURE === '1' ? '; Secure' : ''}`);
     return json(200, { user: publicUser(account) });
    }
+   const db = sessionDb;
+   const account = await db?.sessionUser(token);
+   // Retire legacy public logins and their sessions in the private store.
+   const user = account && isDemoEmail(account.email) === db.demo ? account : null;
+   if (endpoint === 'GET /api/session') {
+    let demoLogins = [];
+    if (!user) {
+     try { demoLogins = await availableDemos(await demoStore()); }
+     catch (error) { console.error('Demo accounts unavailable:', error.code || error.name); }
+    }
+    return json(200, { user: user ? publicUser(user) : null, setup: !user && !(await activeUsers(primary)).length,
+     setupTokenRequired: !!options.setupTokenRequired, demo: !!(user && db.demo), demoLogins });
+   }
    if (!user) fail(401, 'Please sign in to continue.');
+   // A second tab may have signed in to the other workspace since this page loaded.
+   const expected = req.headers['x-paylane-workspace'];
+   if (expected && expected !== (db.demo ? 'demo' : 'private')) fail(409, 'The active workspace changed. Reload before continuing.');
    if (endpoint === 'POST /api/signout') { await db.removeSession(token); res.setHeader('Set-Cookie', 'paylane_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(200, { ok: true }); }
    if (endpoint === 'GET /api/me') {
     await db.applyDue();
@@ -71,17 +126,23 @@ function accounts(file, options = {}) {
     state.employees = state.employees.filter(e => e.id !== id);
     state.proposals = state.proposals.filter(p => p.employeeId !== id);
     require('./data.js').log(state, `Deleted employee ${employee.name}`);
-    await db.saveWorkspace(state, true);
+    await db.saveWorkspace(state, true, id);
+    return json(200, await db.workspace());
+   }
+   if (endpoint === 'POST /api/demo/reset') {
+    if (!db.demo) fail(403, 'Reset is only available in the demo.');
+    const input = await body(req);
+    await db.resetDemo(input?.revision);
     return json(200, await db.workspace());
    }
    if (endpoint === 'GET /api/workspace') { await db.applyDue(); return json(200, await db.workspace()); }
    if (endpoint === 'PUT /api/workspace') {
     const s = await body(req);
-    if (s.version !== 1 || s.currency !== 'USD' || typeof s.brand !== 'string' || !s.brand.trim() || s.brand.length > 30 || !['employees', 'departments', 'proposals', 'scenarios', 'activity'].every(k => Array.isArray(s[k])) || s.employees.some(e => !e.id || typeof e.name !== 'string' || !Number.isSafeInteger(e.salary) || e.salary < 0 || !Array.isArray(e.history))) fail(400, 'Invalid workspace data.');
+    if (s?.version !== 1 || 'resetDemo' in s || s.currency !== 'USD' || typeof s.brand !== 'string' || !s.brand.trim() || s.brand.length > 30 || !['employees', 'departments', 'proposals', 'scenarios', 'activity'].every(k => Array.isArray(s[k])) || s.employees.some(e => !e?.id || typeof e.name !== 'string' || !Number.isSafeInteger(e.salary) || e.salary < 0 || !Array.isArray(e.history))) fail(400, 'Invalid workspace data.');
     s.timezone ||= 'UTC';
     try { new Intl.DateTimeFormat('en-US', {timeZone:s.timezone}).format(); } catch { fail(400, 'Choose a valid IANA timezone, such as Africa/Cairo.'); }
     const current = await db.workspace();
-    if (!s.resetDemo) for (const e of s.employees) {
+    for (const e of s.employees) {
      const old = current.employees.find(x => x.id === e.id);
      if (old && (old.salary !== e.salary || JSON.stringify(old.history) !== JSON.stringify(e.history))) fail(409, 'Salary and history are managed by the server. Reload the workspace.');
     }
@@ -98,8 +159,7 @@ function accounts(file, options = {}) {
      }
     }
     if (new Set(s.proposals.map(p => p.id)).size !== s.proposals.length) fail(400, 'Proposal IDs must be unique.');
-    if (current.proposals.some(p => ['approved','applied','failed'].includes(p.status) && !s.proposals.some(x => x.id === p.id)) && !s.resetDemo) fail(409, 'Scheduled and processed requests cannot be removed.');
-    delete s.resetDemo;
+    if (current.proposals.some(p => ['approved','applied','failed'].includes(p.status) && !s.proposals.some(x => x.id === p.id))) fail(409, 'Scheduled and processed requests cannot be removed.');
     await db.saveWorkspace(s, true);
     await db.applyDue();
     return json(200, await db.workspace());
@@ -109,13 +169,13 @@ function accounts(file, options = {}) {
     await db.applyDue(new Date(), input.id || 'missing');
     return json(200, await db.workspace());
    }
-   if (endpoint === 'GET /api/users') return json(200, { users: await db.users() });
+   if (endpoint === 'GET /api/users') return json(200, { users: await activeUsers(db) });
    if (endpoint === 'PUT /api/users') {
     const input = await body(req), target = await db.user(input.id || '');
-    if (!target || !['admin', 'member'].includes(input.role)) fail(400, 'Choose a valid account and role.');
+    if (!target || isDemoEmail(target.email) !== db.demo || !['admin', 'member'].includes(input.role)) fail(400, 'Choose a valid account and role.');
     if (target.id === user.id && input.role !== 'admin') fail(400, 'You cannot remove your own administrator access.');
     const employeeId = input.employeeId || null;
-    if (employeeId && (!await db.employee(employeeId) || (await db.users()).some(u => u.id !== target.id && u.employeeId === employeeId))) fail(400, 'Choose an employee not linked to another account.');
+    if (employeeId && (!await db.employee(employeeId) || (await activeUsers(db)).some(u => u.id !== target.id && u.employeeId === employeeId))) fail(400, 'Choose an employee not linked to another account.');
     try { await db.updateUser(target.id, input.role, employeeId); }
     catch (error) { if (['23505','23503'].includes(error.code)) fail(409, 'The account link changed. Reload and choose an available employee.'); throw error; }
     return json(200, { user: publicUser(await db.user(target.id)) });
@@ -123,7 +183,7 @@ function accounts(file, options = {}) {
    fail(404, 'Endpoint not found');
   } catch (error) { if (!error.status) console.error('Account API failed:', error.code || error.name); json(error.status || 500, { error: error.status ? error.message : 'The server could not complete this request.' }); }
  };
- handler.close = () => { clearInterval(timer); return db.close(); };
+ handler.close = () => { closed = true; clearInterval(timer); return Promise.all([primary.close(), demo?.close()]); };
  return handler;
 }
 module.exports = accounts;
